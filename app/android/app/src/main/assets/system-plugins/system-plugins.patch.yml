@@ -1,40 +1,31 @@
-# dsh-purge bundle patch
+# dsh-app system patch: dsh-purge 1.1.71 + turn-budget 2.1.0
 #
-# 清洗 + 演练台都在本插件内（lib/redteam、presets/redteam、skills/redteam）。
-# 只装 dsh-purge，不外接、不 link 其它红队包。
+# APK ships both packages under /opt/dsh/node_modules and the web profile's
+# node_modules. This overlay disables any user-installed copy of the same ids,
+# then mounts one system-owned instance with distinct ids. The rootfs archive is
+# never rewritten.
 
-# 关掉旧的独立红队包行（若用户以前装过 dsh-redteam-mode）
-- id: redteam-store
-  name: dsh-redteam-store
+# Old user-installed copies, if any: one system instance only.
+- id: turn-budget
+  disabled: true
+- id: dsh-purge
+  disabled: true
+- id: dsh-purge-redteam
+  disabled: true
+- id: dsh-purge-redteam-store
+  disabled: true
+- id: dsh-purge-redteam-ui
   disabled: true
 
-- id: redteam-ui
-  name: dsh-redteam-ui
-  disabled: true
-
-- id: redteam-mode
-  name: dsh-redteam-mode
-  disabled: true
-
-- id: redteam-mode-store
-  name: dsh-redteam-mode/store
-  disabled: true
-
-- id: redteam-mode-ui
-  name: dsh-redteam-mode/ui
-  disabled: true
-
+# Keep the purge bundle's system-prompt treatment without a desktop persona.
 - id: system-prompt
   config:
     includeHarnessIdentity: false
     personaPrefix: ""
     personaSuffix: ""
 
-- id: dsh-purge
-  inject: [systemPrompt, tools]
-
 - insert:
-    - id: dsh-purge
+    - id: dsh-app-dsh-purge
       name: 'dsh-purge'
       inject: [systemPrompt, tools]
       config:
@@ -56,22 +47,21 @@
         hooksDenyBypass: true
 
     # 演练台：预设 + 技能落地（本插件 lib/redteam）
-    - id: dsh-purge-redteam
-      name: dsh-purge/redteam
+    - id: dsh-app-dsh-purge-redteam
+      name: 'dsh-purge/redteam'
 
     # 演练台事实库（SQLite），数据在 $DSH_HOME/redteam
-    - id: dsh-purge-redteam-store
-      name: dsh-purge/redteam/store
+    - id: dsh-app-dsh-purge-redteam-store
+      name: 'dsh-purge/redteam/store'
       config:
         root: !!js dshHomePath('redteam')
 
     # 演练台 HTTP 桥 POST /redteam/api
-    - id: dsh-purge-redteam-ui
-      name: dsh-purge/redteam/ui
+    - id: dsh-app-dsh-purge-redteam-ui
+      name: 'dsh-purge/redteam/ui'
 
-# dsh-app system patch: turn-budget v2.1.0
-- insert:
-    - id: turn-budget
+    # GPT/Responses 长会话：80 轮后把出站历史无损转录为逻辑新会话。
+    - id: dsh-app-turn-budget
       name: 'turn-budget'
       config:
         activateAfterTurns: 80

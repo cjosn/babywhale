@@ -24,6 +24,7 @@ object SystemPlugins {
     private const val PATCH_ASSET = "$ASSET_ROOT/system-plugins.patch.yml"
     private const val MARKER = "opt/dsh/.dsh-system-plugins.json"
     private const val NODE_MODULES = "opt/dsh/node_modules"
+    private const val PROFILE_MODULES = "root/.dsh/profiles/web/node_modules"
     private const val DSH_WEB = "/usr/local/bin/dsh web"
     private const val WEB_PATCH_ARG = "--patch /etc/dsh-app/dsh-web.patch.yml"
 
@@ -54,12 +55,16 @@ object SystemPlugins {
         return try {
             val versions = readAsset(context, VERSIONS_ASSET)
             val modules = File(rootfs, NODE_MODULES)
+            val profileModules = File(rootfs, PROFILE_MODULES)
             val marker = File(rootfs, MARKER)
-            val installed = PACKAGES.all { File(modules, it).isDirectory }
+            val installed = PACKAGES.all {
+                File(modules, it).isDirectory && File(profileModules, it).isDirectory
+            }
             val current = marker.isFile && marker.readText() == versions
             if (!installed || !current) {
                 for (name in PACKAGES) {
                     extract(context, "$ASSET_ROOT/$name.zip", File(modules, name))
+                    extract(context, "$ASSET_ROOT/$name.zip", File(profileModules, name))
                 }
                 writeAtomically(marker, versions)
             }
