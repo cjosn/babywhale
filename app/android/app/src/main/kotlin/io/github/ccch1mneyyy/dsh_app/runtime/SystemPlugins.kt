@@ -1,0 +1,133 @@
+package io.github.ccch1mneyyy.dsh_app.runtime
+
+import android.content.Context
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.zip.ZipInputStream
+
+/**
+ * Host-side system plugins bundled with the app.
+ *
+ * The APK carries `dsh-purge` and `turn-budget` as assets; before every normal engine
+ * start they are unpacked into the runtime's own `node_modules`, and a private
+ * `--patch` overlay mounts them. They are therefore present without a user-run
+ * `dsh plugin add` and survive a fresh app install. The rootfs archive itself is
+ * never rewritten.
+ */
+object SystemPlugins {
+    const val PATCH = "/etc/dsh-app/system-plugins.patch.yml"
+
+    private const val ASSET_ROOT = "system-plugins"
+    private const val VERSIONS_ASSET = "$ASSET_ROOT/versions.json"
+    private const val PATCH_ASSET = "$ASSET_ROOT/system-plugins.patch.yml"
+    private const val MARKER = "opt/dsh/.dsh-system-plugins.json"
+    private const val NODE_MODULES = "opt/dsh/node_modules"
+    private const val DSH_WEB = "/usr/local/bin/dsh web"
+    private const val WEB_PATCH_ARG = "--patch /etc/dsh-app/dsh-web.patch.yml"
+
+    /** The two packages in the order they are unpacked. */
+    val PACKAGES = listOf("dsh-purge", "turn-budget")
+
+    /** The launch shell command with the system overlay; null when [arg] is not the `dsh web` launch. */
+    fun launchArg(arg: String): String? {
+        val web = arg.indexOf("$DSH_WEB ")
+        if (web < 0 || arg.indexOf("$DSH_WEB ", web + 1) >= 0 || arg.contains("--profile")) return null
+        val patch = arg.indexOf(WEB_PATCH_ARG, web)
+        val at = if (patch >= 0 && arg.indexOf(WEB_PATCH_ARG, patch + 1) < 0) {
+            patch + WEB_PATCH_ARG.length
+        } else {
+            web + DSH_WEB.length
+        }
+        return arg.substring(0, at) + " --patch $PATCH" + arg.substring(at)
+    }
+
+    fun file(rootfs: File): File = File(rootfs, PATCH.removePrefix("/"))
+
+    /**
+     * Unpacks the bundled packages and writes the overlay. Returns false when the
+     * assets are missing or the rootfs could not be written; the caller logs that
+     * and starts the engine without the overlay rather than failing the launch.
+     */
+    fun writeFiles(context: Context, rootfs: File): Boolean {
+        return try {
+            val versions = readAsset(context, VERSIONS_ASSET)
+            val modules = File(rootfs, NODE_MODULES)
+            val marker = File(rootfs, MARKER)
+            val installed = PACKAGES.all { File(modules, it).isDirectory }
+            val current = marker.isFile && marker.readText() == versions
+            if (!installed || !current) {
+                for (name in PACKAGES) {
+                    extract(context, "$ASSET_ROOT/$name.zip", File(modules, name))
+                }
+                writeAtomically(marker, versions)
+            }
+            writeAtomically(file(rootfs), readAsset(context, PATCH_ASSET))
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun readAsset(context: Context, name: String): String =
+        context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+
+    private fun writeAtomically(target: File, text: String) {
+        val dir = target.parentFile ?: throw IOException("no parent for ${target.path}")
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("could not create ${dir.path}")
+        val tmp = File(dir, ".${target.name}.${System.nanoTime()}.tmp")
+        try {
+            tmp.writeText(text, Charsets.UTF_8)
+            if (!tmp.renameTo(target)) throw IOException("could not replace ${target.path}")
+        } finally {
+            if (tmp.exists()) tmp.delete()
+        }
+    }
+
+    private fun extract(context: Context, asset: String, destination: File) {
+        val parent = destination.parentFile ?: throw IOException("no parent for ${destination.path}")
+        if (!parent.isDirectory && !parent.mkdirs()) throw IOException("could not create ${parent.path}")
+        val staging = File(parent, ".${destination.name}.staging")
+        staging.deleteRecursively()
+        if (!staging.mkdirs()) throw IOException("could not create ${staging.path}")
+        try {
+            ZipInputStream(BufferedInputStream(context.assets.open(asset))).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    val relative = entry.name.replace('\\', '/').substringAfter('/', "")
+                    if (relative.isEmpty()) {
+                        zip.closeEntry()
+                        continue
+                    }
+                    val target = File(staging, relative)
+                    val root = staging.canonicalPath + File.separator
+                    if (!target.canonicalPath.startsWith(root)) {
+                        throw IOException("archive entry escapes its root: ${entry.name}")
+                    }
+                    if (entry.isDirectory) {
+                        if (!target.isDirectory && !target.mkdirs()) {
+                            throw IOException("could not create ${target.path}")
+                        }
+                    } else {
+                        val dir = target.parentFile ?: throw IOException("no parent for ${target.path}")
+                        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("could not create ${dir.path}")
+                        FileOutputStream(target).use { output -> zip.copyTo(output) }
+                        if (relative.endsWith(".sh") || relative.startsWith("bin/")) {
+                            target.setExecutable(true, false)
+                        }
+                    }
+                    zip.closeEntry()
+                }
+            }
+            destination.deleteRecursively()
+            if (!staging.renameTo(destination)) {
+                staging.copyRecursively(destination, overwrite = true)
+                staging.deleteRecursively()
+            }
+        } catch (error: Exception) {
+            staging.deleteRecursively()
+            throw error
+        }
+    }
+}
