@@ -9352,7 +9352,7 @@ class L10nEn extends L10n {
   String get hubAbout => 'About 大肥鱼';
 
   @override
-  String get hubAboutAuthor => 'Original author of the upstream DSH Go';
+  String get hubAboutAuthor => 'Author';
 
   @override
   String get hubAboutBilibili => 'Bilibili profile';
@@ -19032,8 +19032,7 @@ class L10nEn extends L10n {
   String get stateIconInk => 'Ink';
 
   @override
-  String get stateAppDisclaimer =>
-      'Unofficial fork of DSH Go · Built on DeepSeek Harness · Not an official DeepSeek app';
+  String get stateAppDisclaimer => 'A fork of the original DS Go author · @ccch1mneyyy';
 
   @override
   String get stateWallpaper => 'Wallpaper';

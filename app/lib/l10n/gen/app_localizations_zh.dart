@@ -8861,7 +8861,7 @@ class L10nZh extends L10n {
   String get hubAbout => '关于大肥鱼';
 
   @override
-  String get hubAboutAuthor => '上游 DSH Go 原作者';
+  String get hubAboutAuthor => '作者';
 
   @override
   String get hubAboutBilibili => 'B站主页';
@@ -18048,7 +18048,7 @@ class L10nZh extends L10n {
   String get stateIconInk => '墨';
 
   @override
-  String get stateAppDisclaimer => 'DSH Go 的非官方分支 · 基于 DeepSeek Harness 构建 · 非 DeepSeek 官方应用';
+  String get stateAppDisclaimer => '原 DS Go 作者 fork · @ccch1mneyyy';
 
   @override
   String get stateWallpaper => '壁纸';

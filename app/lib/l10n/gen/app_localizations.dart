@@ -16349,7 +16349,7 @@ abstract class L10n {
   /// No description provided for @hubAboutAuthor.
   ///
   /// In zh, this message translates to:
-  /// **'上游 DSH Go 原作者'**
+  /// **'作者'**
   String get hubAboutAuthor;
 
   /// No description provided for @hubAboutBilibili.
@@ -33083,7 +33083,7 @@ abstract class L10n {
   /// No description provided for @stateAppDisclaimer.
   ///
   /// In zh, this message translates to:
-  /// **'DSH Go 的非官方分支 · 基于 DeepSeek Harness 构建 · 非 DeepSeek 官方应用'**
+  /// **'原 DS Go 作者 fork · @ccch1mneyyy'**
   String get stateAppDisclaimer;
 
   /// No description provided for @stateWallpaper.

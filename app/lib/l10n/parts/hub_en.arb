@@ -144,7 +144,7 @@
   "hubTableTintFollowHint": "Header tint only, body follows the reply",
   "hubTableTintNoneHint": "Grid lines only, the lightest",
   "hubAbout": "About 大肥鱼",
-  "hubAboutAuthor": "Original author of the upstream DSH Go",
+  "hubAboutAuthor": "Author",
   "hubAboutBilibili": "Bilibili profile",
   "hubAboutX": "X profile",
   "hubAboutGithub": "GitHub profile",

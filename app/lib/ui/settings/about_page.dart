@@ -1,5 +1,5 @@
-// About DSH Go: app information, the original author and personal profiles,
-// then the brand mark, slogan and unofficial-app disclaimer.
+// About 大肥鱼: app information, the fork maintainer's GitHub profile,
+// then the brand mark, slogan and fork credit.
 
 import 'dart:async';
 
@@ -67,16 +67,6 @@ class AboutPage extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubAboutAuthor,
           children: [
-            const SettingsTile(title: AppInfo.author),
-            _authorLink(
-              context,
-              ref,
-              'about-author-bilibili',
-              l10n.hubAboutBilibili,
-              AppInfo.authorBilibiliName,
-              AppInfo.authorBilibiliUrl,
-            ),
-            _authorLink(context, ref, 'about-author-x', l10n.hubAboutX, AppInfo.authorXHandle, AppInfo.authorXUrl),
             _authorLink(
               context,
               ref,

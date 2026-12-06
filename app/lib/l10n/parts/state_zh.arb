@@ -75,7 +75,7 @@
   "stateIconNight": "夜幕",
   "stateIconFrost": "霜白",
   "stateIconInk": "墨",
-  "stateAppDisclaimer": "DSH Go 的非官方分支 · 基于 DeepSeek Harness 构建 · 非 DeepSeek 官方应用",
+  "stateAppDisclaimer": "原 DS Go 作者 fork · @ccch1mneyyy",
   "stateWallpaper": "壁纸",
   "stateFileMissing": "找不到这个文件了，可能已被删除或移走",
   "stateFileNoApp": "手机上没有能打开这类文件的应用",
