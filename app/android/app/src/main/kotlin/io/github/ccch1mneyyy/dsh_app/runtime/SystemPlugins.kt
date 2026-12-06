@@ -29,7 +29,7 @@ object SystemPlugins {
     private const val WEB_PATCH_ARG = "--patch /etc/dsh-app/dsh-web.patch.yml"
 
     /** The system packages in the order they are unpacked. */
-    val PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant")
+    val PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant", "dsh-cloud-browser")
 
     /** The launch shell command with the system overlay; null when [arg] is not the `dsh web` launch. */
     fun launchArg(arg: String): String? {

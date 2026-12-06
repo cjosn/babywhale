@@ -1,0 +1,16 @@
+{
+  "name": "dsh-cloud-browser",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./policy": "./lib/policy.js",
+    "./package.json": "./package.json"
+  },
+  "description": "Cloud browser tool for DSH: Browserless-compatible automation with a text-reader fallback and explicit checks.",
+  "engines": {
+    "node": ">=22.19"
+  }
+}

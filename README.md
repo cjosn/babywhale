@@ -19,7 +19,7 @@ APK 的 SHA-256 在同一个 Release 的 `SHA256SUMS` 和 `update.json` 里。
 - 插件市场、原生插件、MCP、技能
 - 手机语音输入、朗读、字幕、宠物
 - App 内检查更新，直接安装新版本
-- 系统级预装插件：`dsh-purge`、`turn-budget`、`GPT助手`
+- 系统级预装插件：`dsh-purge`、`turn-budget`、`GPT助手`、`cloud_browser`
 
 ## GPT助手
 
@@ -30,6 +30,12 @@ APK 的 SHA-256 在同一个 Release 的 `SHA256SUMS` 和 `update.json` 里。
 1. 模型：`GPT 6.1 Sol`
 2. Agent 预设：`GPT助手`
 3. 直接发送任务
+
+## 云端浏览器
+
+内置 `cloud_browser` 工具：`open` 读取云端渲染后的页面，`act` 点击/输入/选择/按键/滚动，`screenshot`/`pdf` 保存产物，`status` 检查配置。
+
+默认使用 Browserless 兼容端点。设置 `BROWSERLESS_TOKEN` 后启用交互；没有 token 时 `open` 可回退到文本阅读服务。完整协议、配置和缺陷边界见 [docs/cloud-browser.md](docs/cloud-browser.md)。
 
 ## 构建
 

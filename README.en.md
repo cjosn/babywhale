@@ -31,6 +31,12 @@ In a new chat:
 2. Agent preset: `GPT助手`
 3. Send the task
 
+## Cloud browser
+
+The built-in `cloud_browser` tool reads rendered pages with `open`, operates forms with `act`, saves `screenshot`/`pdf`, and reports configuration with `status`.
+
+It uses a Browserless-compatible endpoint. Set `BROWSERLESS_TOKEN` for interaction; without a token, `open` can fall back to a text reader. The schema, configuration and residual limits are in [docs/cloud-browser.md](docs/cloud-browser.md).
+
 ## Build
 
 Flutter, JDK 17, Android SDK 36 and Node.js 24 are required.
