@@ -1,0 +1,12 @@
+{
+  "name": "dsh-gpt-assistant",
+  "version": "1.0.2",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "description": "GPT assistant agent preset fused with the dsh-purge operator layer."
+}

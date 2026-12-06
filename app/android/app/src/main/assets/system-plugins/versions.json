@@ -1,5 +1,6 @@
 {
   "dsh-purge": "1.1.71",
   "turn-budget": "2.1.0",
-  "patch": 2
+  "dsh-gpt-assistant": "1.0.2",
+  "patch": 5
 }

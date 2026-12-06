@@ -66,3 +66,7 @@
       config:
         activateAfterTurns: 80
         providers: [gpt]
+
+    # GPT 助手：Codex 执行契约 + CSGL 子模式，和 dsh-purge 操作层融合。
+    - id: dsh-app-gpt-assistant
+      name: 'dsh-gpt-assistant'
