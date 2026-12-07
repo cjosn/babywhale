@@ -200,7 +200,7 @@ async function open(config, args, exec) {
         gotoOptions: { waitUntil: 'networkidle2', timeout: 45000 },
       }, exec)
       const html = bytes.toString('utf8')
-      return { ok: true, action: 'open', via: 'browserless', url: target, title: htmlTitle(html), text: stripHtml(html, maxChars), bytes: bytes.length }
+      return { ok: true, action: 'open', via: 'browserd', url: target, title: htmlTitle(html), text: stripHtml(html, maxChars), bytes: bytes.length }
     } catch (error) {
       if (!config.readerFallback || !config.readerEndpoint) throw error
     }
@@ -215,13 +215,13 @@ async function act(config, args, exec) {
   const target = validateTargetUrl(args.url, { allowPrivateHosts: config.allowPrivateHosts })
   const actions = validateActions(args.actions)
   const maxChars = maxCharsFor(args, config)
-  const { json } = await readJson(config, 'POST', '/function', { code: functionCode(target, actions, maxChars) }, exec)
+  const { json } = await readJson(config, 'POST', '/act', { url: target, actions, maxChars }, exec)
   const value = json?.data ?? json
   if (value === null || typeof value !== 'object') throw new Error('cloud browser /function returned no page result')
   return {
     ok: true,
     action: 'act',
-    via: 'browserless',
+    via: 'browserd',
     url: String(value.url ?? target),
     title: String(value.title ?? ''),
     text: String(value.text ?? '').slice(0, maxChars),
@@ -247,7 +247,7 @@ async function artifact(config, args, exec, kind) {
   return {
     ok: true,
     action: kind,
-    via: 'browserless',
+    via: 'browserd',
     url: target,
     bytes: bytes.length,
     contentType: response.headers.get('content-type') ?? '',
@@ -260,6 +260,8 @@ async function status(config, args, exec) {
     ok: true,
     action: 'status',
     endpoint: redactEndpoint(config.endpoint),
+    viewer: redactEndpoint(config.endpoint) + '/ui',
+    tokenRequired: false,
     browserlessConfigured: browserlessConfigured(config),
     tokenConfigured: Boolean(config.token),
     tokenEnv: config.tokenEnv,
@@ -286,10 +288,9 @@ export function createTool(config = {}) {
   return defineTool({
     name: TOOL_NAME,
     description:
-      'Cloud browser for pages that web_fetch cannot render (JavaScript apps, bot walls, interactive forms). ' +
-      'Actions: open (read rendered text), act (click/type/select/press/scroll then read), screenshot, pdf, status. ' +
-      'open falls back to a text reader when Browserless is unavailable; act/screenshot/pdf need Browserless. ' +
-      'Target URLs are http(s) only and private/local addresses are blocked by default.',
+      'Built-in local Chromium browser via 127.0.0.1:3099; no token or cloud account is required. ' +
+      'Actions: open (rendered text), act (virtual mouse click/type/select/press/scroll then read), screenshot, pdf, status. ' +
+      'status returns a viewer URL for the sidebar live page and virtual mouse. Target URLs are http(s) only; private/local addresses are blocked by default.',
     parameters: {
       action: {
         type: 'string',
@@ -335,6 +336,8 @@ export function createTool(config = {}) {
           artifact: { type: 'string' },
           actions: { type: 'integer' },
           endpoint: { type: 'string' },
+          viewer: { type: 'string' },
+          tokenRequired: { type: 'boolean' },
           browserlessConfigured: { type: 'boolean' },
           tokenConfigured: { type: 'boolean' },
           tokenEnv: { type: 'string' },
@@ -349,7 +352,7 @@ export function createTool(config = {}) {
       render: (_args, value) => outputText(value),
     },
     timeoutMs: normalized.timeoutMs + 5000,
-    isConcurrencySafe: () => true,
+    isConcurrencySafe: () => false,
     execute: async (args, exec) => {
       if (args.action === 'status') return status(normalized, args, exec)
       if (args.action === 'open') return open(normalized, args, exec)
@@ -360,7 +363,13 @@ export function createTool(config = {}) {
   })
 }
 
-export function apply(ctx, config = {}) {
+export async function apply(ctx, config = {}) {
+  try {
+    const daemon = await import('file:///opt/dsh/node_modules/dsh-browserd/autostart.mjs')
+    await daemon.ensureDaemon()
+  } catch (error) {
+    try { console.warn(`[dsh-cloud-browser] local browserd start: ${error?.message || error}`) } catch { /* ignore */ }
+  }
   const tool = createTool(config)
   ctx.tools.register(tool)
   return () => {

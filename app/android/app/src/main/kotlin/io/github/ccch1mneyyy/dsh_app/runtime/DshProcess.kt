@@ -168,7 +168,8 @@ class DshProcess(
                 if (withSpeech != null) speechPending = false
                 val withSystem = if (systemPending) SystemPlugins.launchArg(withSpeech ?: withAuth ?: withSearch ?: withPhone ?: selected ?: arg) else null
                 if (withSystem != null) systemPending = false
-                argv += expand(withSystem ?: withSpeech ?: withAuth ?: withSearch ?: withPhone ?: selected ?: arg)
+                val withPreapply = withSystem?.let(SystemPlugins::preapplyArg)
+                argv += expand(withPreapply ?: withSystem ?: withSpeech ?: withAuth ?: withSearch ?: withPhone ?: selected ?: arg)
             }
         }
         check(!safe || profileSelected) { "safe mode: this runtime's launch command has no `dsh web` to replace" }
@@ -223,6 +224,8 @@ class DshProcess(
             return
         }
         onLaunchMethod?.invoke(direct)
+        ensureLaunchExecutable("usr/local/bin/dsh")
+        ensureLaunchExecutable("opt/node/bin/node")
         val p = builder.start()
         process = p
         launchDiagnostics.spawned()
@@ -502,6 +505,23 @@ class DshProcess(
                 return CleanupResult(false, ownedRemaining)
             }
             Thread.sleep(25)
+        }
+    }
+
+    private fun ensureLaunchExecutable(relative: String) {
+        val root = rootfs.canonicalFile
+        val file = File(root, relative)
+        if (!file.isFile) throw IOException("launcher missing: ${file.absolutePath}")
+        val path = file.canonicalPath
+        if (!path.startsWith(root.path + File.separator)) throw IOException("launcher escapes rootfs: $path")
+        try {
+            Os.chmod(path, 493) // 0755, including the owner execute bit cleared by a bad extraction.
+        } catch (error: ErrnoException) {
+            throw IOException("launcher chmod failed: $path mode=0755 errno=${error.errno}", error)
+        }
+        val mode = Os.stat(path).st_mode
+        if (mode and OsConstants.S_IXUSR == 0 || !File(path).canExecute()) {
+            throw IOException("launcher is not executable after chmod: $path mode=${Integer.toOctalString(mode)}")
         }
     }
 

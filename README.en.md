@@ -19,23 +19,23 @@ The APK SHA-256 is in the same release's `SHA256SUMS` and `update.json`.
 - Plugin market, native plugins, MCP and skills
 - Voice input, read-aloud, captions and pets
 - In-app update check and APK install
-- Preinstalled system plugins: `dsh-purge`, `turn-budget`, `GPT助手`
+- Preinstalled system plugins: `dsh-purge`, `turn-budget`, `GPT助手`, `cloud_browser`, `dsh-browserd`
 
 ## GPT Assistant
 
-`GPT助手` is a built-in agent preset for GPT-6.1 Sol. It composes the GPT operating contract, a CSGL sub-mode and the dsh-purge operator layer. National models keep using the standard or dsh-purge mode.
+`GPT助手` is enabled by default for GPT-6.1 Sol. It composes the GPT operating contract, a CSGL sub-mode and the dsh-purge operator layer only when the model route's `provider` is `gpt`; national models keep the standard or dsh-purge mode. The preset remains visible, but no manual selection is required.
 
-In a new chat:
+## dsh-purge startup preapply
 
-1. Model: `GPT 6.1 Sol`
-2. Agent preset: `GPT助手`
-3. Send the task
+The complete `dsh-purge 1.1.71` source is shipped unchanged. Before `exec dsh web`, the app runs `dsh-host-tools`, which calls the package's own `ALL_PATCHES/applyPatches`, applies runtime compatibility fixes, and reads every status back through the original `core.patchStatus()`.
 
-## Cloud browser
+Results are written to `~/.dsh/dsh-purge/preapply.json` and `preapply.log`. Pending rows must reach zero; non-desktop skipped rows are covered by compatibility patches, while genuinely inapplicable rows remain conditional. Details are in [docs/dsh-purge-pending-skipped.md](docs/dsh-purge-pending-skipped.md).
 
-The built-in `cloud_browser` tool reads rendered pages with `open`, operates forms with `act`, saves `screenshot`/`pdf`, and reports configuration with `status`.
+## Local Chromium browser
 
-It uses a Browserless-compatible endpoint. Set `BROWSERLESS_TOKEN` for interaction; without a token, `open` can fall back to a text reader. The schema, configuration and residual limits are in [docs/cloud-browser.md](docs/cloud-browser.md).
+The built-in `cloud_browser` tool connects to `dsh-browserd` at `127.0.0.1:3099` without a token. `open` reads rendered pages, `act` uses a virtual mouse and keyboard, `screenshot`/`pdf` save artifacts, and `status` checks the service.
+
+Open `http://127.0.0.1:3099/ui` in the DSH sidebar browser to watch the latest page and virtual mouse. If Chromium is absent, `dsh-browserd/install.sh` prepares it on demand. The protocol and limits are in [docs/cloud-browser.md](docs/cloud-browser.md).
 
 ## Build
 

@@ -30,6 +30,14 @@ class SystemPluginsTest {
         assertNull(SystemPlugins.launchArg("exec /usr/local/bin/dsh web --profile safe --port 1"))
     }
 
+    @Test fun preapplyRunsBeforeTheEngineLaunch() {
+        val patched = SystemPlugins.launchArg(launch)!!
+        val command = SystemPlugins.preapplyArg(patched)
+        assertTrue(command.startsWith("mkdir -p /root/.dsh/dsh-purge;"))
+        assertTrue(command.indexOf("preapply.mjs") < command.indexOf("exec /usr/local/bin/dsh"))
+        assertTrue(command.contains("preapply.json"))
+    }
+
     @Test fun patchPathIsInsideTheRootfs() {
         assertEquals(File("/tmp/rootfs/etc/dsh-app/system-plugins.patch.yml"), SystemPlugins.file(File("/tmp/rootfs")))
     }

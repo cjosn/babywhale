@@ -1,0 +1,7 @@
+{
+  "name": "dsh-host-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dafeiyu host-side startup helpers; dsh-purge source remains unmodified."
+}

@@ -1,88 +1,56 @@
-# 云端浏览器 / Cloud browser
+# 本机 Chromium 浏览器 / Local browserd
 
-`cloud_browser` 是大肥鱼的内置工具，用来处理 `web_fetch` 抓不动的页面：JavaScript 渲染、反爬页、需要点击/输入的表单。工具在系统插件 `dsh-cloud-browser` 里注册，模型在工具清单中直接看到它。
+`cloud_browser` 默认连接大肥鱼内置的 `dsh-browserd`：`http://127.0.0.1:3099`。这是本机 ARM64 Chromium + Puppeteer 的 Browserless 兼容服务，无需 Browserless 账号或 token。DSH 启动系统插件时会幂等拉起 sidecar。
 
 ## 工具协议
 
+- `open {url, maxChars}`：真实 Chromium 渲染，返回标题、最终 URL、正文。
+- `act {url, actions, maxChars}`：点击、输入、选择、按键、滚动，最多 20 步，然后返回正文。
+- `screenshot {url, fullPage}`：保存 PNG 到 `browser-artifacts/`。
+- `pdf {url}`：保存 PDF。
+- `status {probe}`：检查 endpoint、服务和 viewer；不访问目标 URL。
+
+动作：
+
 ```json
-{
-  "name": "cloud_browser",
-  "parameters": {
-    "action": "open | act | screenshot | pdf | status",
-    "url": "http(s) URL",
-    "actions": [
-      {"type": "click", "selector": "#submit"},
-      {"type": "type", "selector": "#q", "text": "hello"},
-      {"type": "waitFor", "selector": ".result"},
-      {"type": "press", "key": "Enter"},
-      {"type": "select", "selector": "select", "value": "cn"},
-      {"type": "scroll", "y": 600},
-      {"type": "wait", "ms": 500}
-    ],
-    "fullPage": true,
-    "probe": false,
-    "maxChars": 20000
-  }
-}
+[
+  {"type":"click","selector":"#submit"},
+  {"type":"type","selector":"#q","text":"hello"},
+  {"type":"waitFor","selector":".result"},
+  {"type":"press","key":"Enter"},
+  {"type":"select","selector":"select","value":"cn"},
+  {"type":"scroll","y":600},
+  {"type":"wait","ms":500}
+]
 ```
 
-- `open`：用云端浏览器打开页面并返回渲染后的文本、标题。
-- `act`：先打开页面，再按 `actions` 顺序点击/输入/选择/按键/滚动，最后返回页面文本；最多 20 步。
-- `screenshot` / `pdf`：保存到工作区的 `browser-artifacts/`，返回相对路径和字节数。
-- `status`：检查配置；`probe: true` 时额外请求一次服务健康状态。不会访问目标 URL。
-- `maxChars`：返回文本上限，1000–50000，默认 20000。
+## 侧栏与虚拟鼠标
 
-## 配置
+`status.viewer` 固定为：
 
-默认走 Browserless 兼容端点：
-
-```yaml
-- id: dsh-app-cloud-browser
-  name: dsh-cloud-browser
-  config:
-    endpoint: https://chrome.browserless.io
-    tokenEnv: BROWSERLESS_TOKEN
-    # token: ...                  # 也可以直接写在这里
-    readerEndpoint: https://r.jina.ai
-    readerFallback: true
-    allowPrivateHosts: false
-    timeoutMs: 45000
-    maxBytes: 2097152
+```text
+http://127.0.0.1:3099/ui
 ```
 
-环境变量：
+在 DSH 侧栏浏览器打开这个地址即可看到最近页面、虚拟鼠标位置、按下状态和当前 URL。`act` 的 click/type/select 使用真实 `page.mouse.move/down/up`，不是只修改 DOM；`/ui` 每 350ms 读取 `/frame.json` 更新画面。
 
-- `BROWSERLESS_TOKEN`：Browserless token。
-- `BROWSERLESS_URL`：自建 Browserless 地址。
-- `JINA_API_KEY`：可选，文本阅读回退的 token。
+## Chromium 缺失时
 
-没有 Browserless token 时：
+APK 预置 browserd 服务和 Puppeteer 驱动（约 6MB zip），但不塞入约 589MB 的 Chromium 解压文件。已有 `/root/.cache/dsh-browserd/chromium` 的设备直接可用；缺失时在 App 终端执行一次：
 
-- `open` 可退回 `readerEndpoint` 的文本阅读服务（默认 `https://r.jina.ai`），能读渲染后的正文。
-- `act`、`screenshot`、`pdf` 会明确报错，不会假装执行。
+```sh
+bash /opt/dsh/node_modules/dsh-browserd/install.sh
+```
 
-## 检查与缺陷边界
+安装器准备运行库并下载 ARM64 Chromium，然后启动 3099。没有 Chromium 时 `/status` 返回 `engine:none`、`chrome:""`，不会要求 token。
 
-`status` 是给模型和用户看的检查工具：
+## 检查与边界
 
-- 是否配置了 Browserless token
-- 当前 endpoint（去掉 query，不回显 token）
-- 是否配置 reader fallback
-- `probe: true` 时的 HTTP 可达状态
-
-已设的防线：
-
-- 只允许 `http/https`，拒绝 URL 内嵌账号密码。
-- 默认拒绝 localhost、`.local`、私网、链路本地和云元数据地址；自建内网测试可显式 `allowPrivateHosts: true`。
-- URL 最长 2048；动作最多 20；选择器 500 字符；输入 2000 字符；等待最多 10 秒。
-- 不执行模型提供的任意 JavaScript，只接受固定动作类型。
-- 流式读取响应并硬上限 `maxBytes`（默认 2 MiB），避免把超大响应读进内存。
-- 错误正文会替换 token；`status` 不返回 token。
-- 超时由 `timeoutMs` 和工具调用 signal 共同约束。
-
-仍存在的边界：
-
-- 私网检查针对字面地址；云端浏览器自己的 DNS 解析不受本机控制，DNS rebinding 仍是残余风险。
-- Browserless token 走 query（Browserless 的兼容协议），可能被上游代理记录；自建服务建议放在可信网络。
-- 文本阅读回退会把目标 URL 发给阅读服务；不需要时设 `readerFallback: false`。
-- `act` 依赖 Puppeteer 的选择器语义；复杂 SPA 的等待仍可能需要显式 `waitFor`。
+- 仅 http/https；URL 不允许内嵌账号密码。
+- 默认拒绝 localhost、`.local`、私网、链路本地和云元数据地址；内网测试才设置 `allowPrivateHosts:true`。
+- URL 2048、动作 20、选择器 500、输入 2000、等待 10 秒。
+- 不执行模型传入的任意 JavaScript；`act` 只接受固定动作。
+- 工具串行执行，避免虚拟鼠标互相抢页面。
+- sidecar 只监听 127.0.0.1；若改成外部地址才需要 `BROWSERD_TOKEN`。
+- 响应有超时和字节上限，错误会脱敏 token。
+- 这是无头 Chromium；`/ui` 是最近帧和鼠标可视化，不是完整远程桌面。下载、系统证书、复杂 DRM 与桌面 Chrome 仍有差异。

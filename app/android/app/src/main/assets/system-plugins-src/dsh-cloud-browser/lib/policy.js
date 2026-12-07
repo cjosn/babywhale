@@ -149,10 +149,10 @@ export function redactEndpoint(raw) {
 export function normalizeConfig(config = {}) {
   const token = config.token || process.env.BROWSERLESS_TOKEN || process.env.DSH_CLOUD_BROWSER_TOKEN || ''
   return {
-    endpoint: config.endpoint || process.env.BROWSERLESS_URL || 'https://chrome.browserless.io',
+    endpoint: config.endpoint || process.env.BROWSERLESS_URL || 'http://127.0.0.1:3099',
     token,
     tokenEnv: config.tokenEnv || 'BROWSERLESS_TOKEN',
-    readerEndpoint: config.readerEndpoint || '',
+    readerEndpoint: config.readerEndpoint || 'http://127.0.0.1:3099/reader',
     readerToken: config.readerToken || process.env.JINA_API_KEY || '',
     readerFallback: config.readerFallback !== false,
     allowPrivateHosts: config.allowPrivateHosts === true,

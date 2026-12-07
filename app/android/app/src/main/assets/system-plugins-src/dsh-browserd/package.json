@@ -1,0 +1,14 @@
+{
+  "name": "dsh-browserd",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Local token-free Chromium sidecar for DSH cloud_browser, with virtual mouse and sidebar viewer.",
+  "scripts": {
+    "start": "node server.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "26.0.0"
+  }
+}

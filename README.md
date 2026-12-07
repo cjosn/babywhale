@@ -19,23 +19,23 @@ APK 的 SHA-256 在同一个 Release 的 `SHA256SUMS` 和 `update.json` 里。
 - 插件市场、原生插件、MCP、技能
 - 手机语音输入、朗读、字幕、宠物
 - App 内检查更新，直接安装新版本
-- 系统级预装插件：`dsh-purge`、`turn-budget`、`GPT助手`、`cloud_browser`
+- 系统级预装插件：`dsh-purge`、`turn-budget`、`GPT助手`、`cloud_browser`、`dsh-browserd`
 
 ## GPT助手
 
-`GPT助手` 是内置的 agent preset，面向 GPT-6.1 Sol。它把 GPT 执行契约、CSGL 子模式和 dsh-purge 操作层组合在一起；国模继续使用标准模式或 dsh-purge 模式。
+`GPT助手` 默认开启，面向 GPT-6.1 Sol。它把 GPT 执行契约、CSGL 子模式和 dsh-purge 操作层组合在一起；只有模型路由的 `provider` 为 `gpt` 时才注入，国模继续使用标准模式或 dsh-purge 模式。preset 列表保留入口，但无需手动选择。
 
-在 App 的新对话页选择：
+## dsh-purge 启动前预打
 
-1. 模型：`GPT 6.1 Sol`
-2. Agent 预设：`GPT助手`
-3. 直接发送任务
+完整 `dsh-purge 1.1.71` 源码原样随 APK 分发。App 在 `exec dsh web` 前调用包外的 `dsh-host-tools`，复用同一份 `ALL_PATCHES/applyPatches` 预打，再运行运行时兼容补丁并用原 `core.patchStatus()` 逐项回读。
 
-## 云端浏览器
+结果写入 `~/.dsh/dsh-purge/preapply.json` 和 `preapply.log`。`pending` 必须清零；非桌面的 skipped 也按兼容补丁补齐，条件不适用项才保留。详细状态与原因见 [docs/dsh-purge-pending-skipped.md](docs/dsh-purge-pending-skipped.md)。
 
-内置 `cloud_browser` 工具：`open` 读取云端渲染后的页面，`act` 点击/输入/选择/按键/滚动，`screenshot`/`pdf` 保存产物，`status` 检查配置。
+## 本机 Chromium 浏览器
 
-默认使用 Browserless 兼容端点。设置 `BROWSERLESS_TOKEN` 后启用交互；没有 token 时 `open` 可回退到文本阅读服务。完整协议、配置和缺陷边界见 [docs/cloud-browser.md](docs/cloud-browser.md)。
+内置 `cloud_browser` 工具，默认连接 `127.0.0.1:3099` 的 `dsh-browserd`，无需 token：`open` 读取真实渲染页面，`act` 用虚拟鼠标点击/输入/选择/按键/滚动，`screenshot`/`pdf` 保存产物，`status` 检查服务。
+
+DSH 侧栏浏览器打开 `http://127.0.0.1:3099/ui` 可看到最近页面和虚拟鼠标位置。Chromium 缺失时由 `dsh-browserd/install.sh` 按需准备。完整协议和边界见 [docs/cloud-browser.md](docs/cloud-browser.md)。
 
 ## 构建
 

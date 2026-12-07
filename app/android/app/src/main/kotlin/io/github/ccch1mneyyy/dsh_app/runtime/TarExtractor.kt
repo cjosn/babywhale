@@ -1,6 +1,7 @@
 package io.github.ccch1mneyyy.dsh_app.runtime
 
 import android.system.Os
+import android.util.Log
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -166,7 +167,8 @@ class TarExtractor(
     private fun chmod(file: File, mode: Int) {
         try {
             Os.chmod(file.path, mode)
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.w("DshTarExtractor", "chmod failed: ${file.path} mode=${Integer.toOctalString(mode)}", error)
         }
     }
 

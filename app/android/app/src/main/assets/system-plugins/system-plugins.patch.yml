@@ -72,9 +72,9 @@
     - id: dsh-app-cloud-browser
       name: 'file:///opt/dsh/node_modules/dsh-cloud-browser/lib/index.js'
       config:
-        endpoint: 'https://chrome.browserless.io'
-        tokenEnv: 'BROWSERLESS_TOKEN'
-        readerEndpoint: 'https://r.jina.ai'
+        endpoint: 'http://127.0.0.1:3099'
+        readerEndpoint: 'http://127.0.0.1:3099/reader'
         readerFallback: true
+        allowPrivateHosts: false
     - id: dsh-app-gpt-assistant
       name: 'dsh-gpt-assistant'

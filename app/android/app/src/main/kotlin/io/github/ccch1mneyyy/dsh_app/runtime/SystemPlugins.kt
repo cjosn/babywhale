@@ -27,9 +27,15 @@ object SystemPlugins {
     private const val PROFILE_MODULES = "root/.dsh/profiles/web/node_modules"
     private const val DSH_WEB = "/usr/local/bin/dsh web"
     private const val WEB_PATCH_ARG = "--patch /etc/dsh-app/dsh-web.patch.yml"
+    private const val PREAPPLY =
+        "mkdir -p /root/.dsh/dsh-purge; " +
+            "DSH_HOME=/root/.dsh /opt/node/bin/node /opt/dsh/node_modules/dsh-host-tools/preapply.mjs " +
+            ">> /root/.dsh/dsh-purge/preapply.log 2>&1 || " +
+            "echo '[dsh-app] dsh-purge preapply reported failures; see /root/.dsh/dsh-purge/preapply.json'; "
 
     /** The system packages in the order they are unpacked. */
-    val PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant", "dsh-cloud-browser")
+    val PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant", "dsh-cloud-browser", "dsh-browserd", "dsh-host-tools")
+    private val PROFILE_PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant", "dsh-cloud-browser")
 
     /** The launch shell command with the system overlay; null when [arg] is not the `dsh web` launch. */
     fun launchArg(arg: String): String? {
@@ -44,6 +50,9 @@ object SystemPlugins {
         return arg.substring(0, at) + " --patch $PATCH" + arg.substring(at)
     }
 
+    /** Runs dsh-purge's own rule engine before the first DSH spawn. */
+    fun preapplyArg(arg: String): String = PREAPPLY + arg
+
     fun file(rootfs: File): File = File(rootfs, PATCH.removePrefix("/"))
 
     /**
@@ -57,13 +66,14 @@ object SystemPlugins {
             val modules = File(rootfs, NODE_MODULES)
             val profileModules = File(rootfs, PROFILE_MODULES)
             val marker = File(rootfs, MARKER)
-            val installed = PACKAGES.all {
-                File(modules, it).isDirectory && File(profileModules, it).isDirectory
-            }
+            val installed = PACKAGES.all { File(modules, it).isDirectory } &&
+                PROFILE_PACKAGES.all { File(profileModules, it).isDirectory }
             val current = marker.isFile && marker.readText() == versions
             if (!installed || !current) {
                 for (name in PACKAGES) {
                     extract(context, "$ASSET_ROOT/$name.zip", File(modules, name))
+                }
+                for (name in PROFILE_PACKAGES) {
                     extract(context, "$ASSET_ROOT/$name.zip", File(profileModules, name))
                 }
                 writeAtomically(marker, versions)
