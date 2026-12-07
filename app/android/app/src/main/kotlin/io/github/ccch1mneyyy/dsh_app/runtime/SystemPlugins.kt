@@ -12,9 +12,9 @@ import java.util.zip.ZipInputStream
  *
  * The APK carries `dsh-purge` and `turn-budget` as assets; before every normal engine
  * start they are unpacked into the runtime's own `node_modules`, and a private
- * `--patch` overlay mounts them. They are therefore present without a user-run
- * `dsh plugin add` and survive a fresh app install. The rootfs archive itself is
- * never rewritten.
+ * `dsh-host-tools` is unpacked for normal and safe-mode starts: its prelaunch repair fixes
+ * runtime files left invalid by an older host patch, while the `--patch` overlay is still
+ * mounted only for normal starts. The rootfs archive itself is never rewritten.
  */
 object SystemPlugins {
     const val PATCH = "/etc/dsh-app/system-plugins.patch.yml"
@@ -50,10 +50,16 @@ object SystemPlugins {
         return arg.substring(0, at) + " --patch $PATCH" + arg.substring(at)
     }
 
-    /** Runs dsh-purge's own rule engine before the first DSH spawn. */
-    fun preapplyArg(arg: String): String = PREAPPLY + arg
+    /** Runs dsh-purge's own rule engine before the first DSH spawn, including a safe-mode repair. */
+    fun preapplyArg(arg: String): String? {
+        val web = arg.indexOf("$DSH_WEB ")
+        if (web < 0 || arg.indexOf("$DSH_WEB ", web + 1) >= 0) return null
+        return PREAPPLY + arg
+    }
 
     fun file(rootfs: File): File = File(rootfs, PATCH.removePrefix("/"))
+
+    fun preapplyFile(rootfs: File): File = File(rootfs, "opt/dsh/node_modules/dsh-host-tools/preapply.mjs")
 
     /**
      * Unpacks the bundled packages and writes the overlay. Returns false when the

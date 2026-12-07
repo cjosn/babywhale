@@ -32,10 +32,18 @@ class SystemPluginsTest {
 
     @Test fun preapplyRunsBeforeTheEngineLaunch() {
         val patched = SystemPlugins.launchArg(launch)!!
-        val command = SystemPlugins.preapplyArg(patched)
+        val command = SystemPlugins.preapplyArg(patched)!!
         assertTrue(command.startsWith("mkdir -p /root/.dsh/dsh-purge;"))
         assertTrue(command.indexOf("preapply.mjs") < command.indexOf("exec /usr/local/bin/dsh"))
         assertTrue(command.contains("preapply.json"))
+    }
+
+    @Test fun repairAlsoRunsBeforeSafeModeLaunch() {
+        val safe = "exec /usr/local/bin/dsh web --profile safe --port 1"
+        val command = SystemPlugins.preapplyArg(safe)!!
+        assertTrue(command.indexOf("preapply.mjs") < command.indexOf("exec /usr/local/bin/dsh"))
+        assertTrue(command.contains("--profile safe"))
+        assertNull(SystemPlugins.preapplyArg("/usr/bin/env"))
     }
 
     @Test fun patchPathIsInsideTheRootfs() {

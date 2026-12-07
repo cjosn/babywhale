@@ -10,8 +10,8 @@ const corePath = process.env.DSH_PURGE_CORE;
 if (!aiBase || !corePath) throw new Error('set DSH_BASE and DSH_PURGE_CORE');
 const core = await import(pathToFileURL(corePath).href);
 const files = core.targetFiles(aiBase);
-const changed = [];
-const skipped = [];
+export const changed = [];
+export const skipped = [];
 
 const EXTRA_FILES = {
   'dsh-tools': ['pipeline.js'],
@@ -133,15 +133,30 @@ edit(['agent-loop'], '[dsh-purge] prepare assemble before this step', (text, fp)
   return once(text, needle, insert, fp);
 });
 
-// #67: tolerate official code inserted between the two guards.
+// #67: tolerate official code inserted between the two guards. 1.6.6 put the
+// marker inside the condition; repair that exact malformed line first.
+const BROKEN_GUARD = '(decision.messages?.length ?? 0) === 0 // [dsh-purge] guard undefined messages) {';
+const VALID_GUARD = '(decision.messages?.length ?? 0) === 0) { // [dsh-purge] guard undefined messages';
+for (const fp of targets(['agent-loop'])) {
+  const before = fs.readFileSync(fp, 'utf8');
+  const after = before.split(BROKEN_GUARD).join(VALID_GUARD);
+  if (after !== before) save(fp, after);
+}
 edit(['agent-loop'], '[dsh-purge] guard undefined messages', (text) => {
   text = optionalReplace(text, 'turnEnds && decision.messages.length === 0',
     'turnEnds && (decision.messages?.length ?? 0) === 0');
-  text = optionalReplace(text, 'phase.step === 0 && decision.messages.length === 0',
-    'phase.step === 0 && (decision.messages?.length ?? 0) === 0');
-  if (!text.includes('(decision.messages?.length ?? 0) === 0')) throw new Error('#67 no messages guard target');
-  return text.replace('phase.step === 0 && (decision.messages?.length ?? 0) === 0',
-    'phase.step === 0 && (decision.messages?.length ?? 0) === 0 // [dsh-purge] guard undefined messages');
+  if (!text.includes(VALID_GUARD)) {
+    text = optionalReplace(text,
+      'if (phase.step === 0 && decision.messages.length === 0) {',
+      'if (phase.step === 0 && (decision.messages?.length ?? 0) === 0) { // [dsh-purge] guard undefined messages');
+  }
+  if (!text.includes(VALID_GUARD)) {
+    text = optionalReplace(text,
+      'if (phase.step === 0 && (decision.messages?.length ?? 0) === 0) {',
+      'if (phase.step === 0 && (decision.messages?.length ?? 0) === 0) { // [dsh-purge] guard undefined messages');
+  }
+  if (!text.includes(VALID_GUARD)) throw new Error('#67 no messages guard target');
+  return text;
 });
 
 // #77: insert after the unique append dedup guard; #56 supplies rewindVisibleEntries.

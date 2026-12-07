@@ -1,4 +1,7 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { ALL_PATCHES, applyPatches, patchStatus, targetFiles } from '../dsh-purge/lib/core.js'
 
 const AI_BASE = process.env.DSH_PURGE_AI_BASE || '/opt/dsh/node_modules/@deepseek-ai'
@@ -45,14 +48,53 @@ if (pendingIds.length) {
 
 // dsh-purge stays byte-for-byte unchanged. The compatibility pass edits only
 // DSH runtime targets and is read back by the original core.patchStatus().
+let compatModule = null
 try {
   process.env.DSH_BASE = AI_BASE
   process.env.DSH_HOME = HOME
-  process.env.DSH_PURGE_CORE = new URL('../dsh-purge/lib/core.js', import.meta.url).pathname
-  await import(new URL('./runtime-skipped-compat.mjs', import.meta.url))
+  process.env.DSH_PURGE_CORE = fileURLToPath(new URL('../dsh-purge/lib/core.js', import.meta.url))
+  compatModule = await import(new URL('./runtime-skipped-compat.mjs', import.meta.url))
 } catch (error) {
   compatError = error?.stack || String(error)
 }
+
+function syntaxError(file) {
+  const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' })
+  return result.status === 0 ? '' : (result.stderr || result.stdout || 'syntax check failed').trim()
+}
+
+function restore(file, suffix) {
+  try {
+    writeFileSync(file, readFileSync(`${file}${suffix}`))
+    return true
+  } catch {
+    return false
+  }
+}
+
+const changedFiles = new Set([
+  join(AI_BASE, 'dsh-agent-loop', 'lib', 'index.js'),
+  ...applyReport.map((row) => row.path),
+  ...(compatModule?.changed ?? []),
+].filter((file) => typeof file === 'string' && file.endsWith('.js')))
+const syntax = []
+const restored = []
+for (const file of changedFiles) {
+  let error = syntaxError(file)
+  if (!error) continue
+  const original = { file, error }
+  for (const suffix of ['.dshpurge-compat.bak', '.dshpurge.bak']) {
+    if (!restore(file, suffix)) continue
+    restored.push({ file, from: suffix })
+    error = syntaxError(file)
+    if (!error) break
+  }
+  if (error) {
+    original.error = error
+    syntax.push(original)
+  }
+}
+if (syntax.length) compatError = `syntax check failed: ${JSON.stringify(syntax)}`
 
 const after = await patchStatus(AI_BASE, ALL_PATCHES)
 const files = targetFiles(AI_BASE, HOME)
@@ -80,6 +122,8 @@ const report = {
   remaining,
   skipped,
   compat: { required: COMPAT_REQUIRED, notApplied: compatNotApplied, liangshenInstalled, liangshenOk, error: compatError },
+  syntax,
+  restored,
   failed,
   error: thrown,
   note: 'compat markers are read back by the original dsh-purge core; applied.json is never written here',

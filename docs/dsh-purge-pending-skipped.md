@@ -132,3 +132,16 @@
 - #71 梁神组件未安装时保持 missing_file；不创建空 preset、不写 stamp 冒充。Android 展示 skipped 目标为 1，低于 2。
 - 桌面专用 #45/#83 在 web/Android 为 
 a，不进入跳过展示。
+
+
+## 1.6.7 agent-loop 启动修复
+
+1.6.6 的 #67 兼容补丁把 marker 注释放在 if (...) 条件内部，注释掉 ) {，导致 gent-loop 报 SyntaxError: Unexpected identifier 'turnEnds'。安全模式读取同一 runtime 文件，因此同样无法启动。
+
+1.6.7 启动前会：
+
+1. 将损坏行修复为 if (...) { // [dsh-purge] guard undefined messages。
+2. 对 gent-loop 和本轮所有改动的 JS 运行 
+ode --check。
+3. 语法仍失败时，依次恢复 .dshpurge-compat.bak、.dshpurge.bak，每次恢复后重新检查。
+4. safe mode 也先解包当前 host-tools 并执行该修复，不再跳过。

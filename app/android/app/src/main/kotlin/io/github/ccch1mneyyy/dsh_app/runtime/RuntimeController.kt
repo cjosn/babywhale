@@ -528,9 +528,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 if (!safe && !speechOverlay) {
                     log("[dsh-app] voice input overlay not written; the voice model keeps DSH's defaults", "system")
                 }
-                val systemPlugins = !safe && SystemPlugins.writeFiles(app, installer.rootfs)
+                // Safe mode must still receive the current host-tools package: its
+                // prelaunch repair can restore runtime files broken by an older patch.
+                val systemPlugins = SystemPlugins.writeFiles(app, installer.rootfs)
                 if (!safe && !systemPlugins) {
                     log("[dsh-app] system plugins not installed; dsh-purge and turn-budget are unavailable", "system")
+                } else if (safe && !systemPlugins) {
+                    log("[dsh-app] safe mode could not unpack host repair tools", "system")
                 }
                 if (pendingPhoneStorage && !storage) log("[dsh-app] phone storage requested but permission not granted", "system")
                 val env = LinkedHashMap<String, String>()
