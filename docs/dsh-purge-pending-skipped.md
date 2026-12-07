@@ -167,3 +167,11 @@ ode --check，只复核文件哈希并写快速报告。
 - 影子实测：完整路径约 2.06 秒，快速路径约 0.23 秒；修改 gent-loop 后会正确失效并完整重跑。
 
 更新器同时改为询问所有元数据源并选择最新版本；「跳过这个版本」会立即重新检查，因此可直接跳过后续 hotfix。
+
+
+## 1.6.10 hook/shell 与网页兼容
+
+- profiles/web/node_modules 里已有但全局树没有的 dsh-hooks-claude-code、dsh-hooks-codex、dsh-tool-bash、dsh-tool-pwsh，现在会在全局 @deepseek-ai 建立别名并重新应用 #30/#31/#33/#64/#65。
+- 使用官方 dsh-hooks-* 0.2.2-rc.5 包实测：#30/#31/#64/#65 与 #33 全部 applied，只有未安装的梁神 #71 保留 missing_file。
+- 网页 index.html 在模块加载前注入 Promise.withResolvers polyfill，修复旧 WebView/浏览器报 Promise.withResolvers is not a function。
+- polyfill 在删除原生 API 的 VM 中实测可用。

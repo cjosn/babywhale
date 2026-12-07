@@ -9,9 +9,40 @@ const aiBase = process.env.DSH_BASE;
 const corePath = process.env.DSH_PURGE_CORE;
 if (!aiBase || !corePath) throw new Error('set DSH_BASE and DSH_PURGE_CORE');
 const core = await import(pathToFileURL(corePath).href);
-const files = core.targetFiles(aiBase);
 export const changed = [];
 export const skipped = [];
+
+// Some installations keep hooks and shell tools only in the web profile.
+// Expose those existing package directories under the global target tree so
+// dsh-purge can see and patch them, instead of reporting `na`.
+const profileRoots = [
+  path.join(process.env.DSH_HOME || '/root/.dsh', 'profiles', 'web', 'node_modules'),
+  path.join(process.env.DSH_HOME || '/root/.dsh', 'profiles', 'web', 'node_modules', '@linxin666', 'dsh-web-all', 'node_modules'),
+  path.join(process.env.DSH_HOME || '/root/.dsh', 'profiles', 'web', '.dsh-module-fallback', 'node_modules'),
+];
+const aliasPackages = ['dsh-hooks-claude-code', 'dsh-hooks-codex', 'dsh-tool-bash', 'dsh-tool-pwsh'];
+const aliased = [];
+for (const name of aliasPackages) {
+  const globalDir = path.join(aiBase, name);
+  if (fs.existsSync(globalDir)) continue;
+  const found = profileRoots.map((root) => path.join(root, '@deepseek-ai', name)).find((dir) => fs.existsSync(dir));
+  if (!found) continue;
+  try {
+    fs.symlinkSync(found, globalDir, 'dir');
+    aliased.push(name);
+  } catch {
+    try {
+      fs.cpSync(found, globalDir, { recursive: true });
+      aliased.push(name);
+    } catch {
+      skipped.push({ fp: found, reason: 'alias-failed' });
+    }
+  }
+}
+if (aliased.length) {
+  await core.applyPatches(aiBase, core.ALL_PATCHES.filter((p) => [30, 31, 33, 64, 65].includes(p.id)));
+}
+const files = core.targetFiles(aiBase);
 
 const EXTRA_FILES = {
   'dsh-tools': ['pipeline.js'],
@@ -254,6 +285,23 @@ if (liangshenTargets.length) {
     }
     return prependIfAbsent(text, '[dsh-purge] liangshen identity line removed', '# [dsh-purge] liangshen identity line removed');
   });
+}
+
+// Browser compatibility: older WebViews lack ES2024 Promise.withResolvers.
+// Inject it before the frontend module runs; Node already has the native API.
+const WEB_POLYFILL_MARKER = '/* dafeiyu: Promise.withResolvers polyfill */';
+const webIndex = path.join(process.env.DSH_BASE || '', 'dsh-web-frontend', 'dist', 'index.html');
+if (fs.existsSync(webIndex)) {
+  const before = fs.readFileSync(webIndex, 'utf8');
+  if (before.includes(WEB_POLYFILL_MARKER)) {
+    skipped.push({ fp: webIndex, reason: 'already' });
+  } else {
+    const script = '<script>' + WEB_POLYFILL_MARKER +
+      'if(typeof Promise.withResolvers!=="function"){Promise.withResolvers=function(){let resolve,reject;const promise=new Promise((res,rej)=>{resolve=res;reject=rej});return{promise,resolve,reject}}}</script>\n    ';
+    const at = before.indexOf('<script type="module"');
+    if (at < 0) throw new Error(`web index has no module script: ${webIndex}`);
+    save(webIndex, before.slice(0, at) + script + before.slice(at));
+  }
 }
 
 const ids = [14, 17, 80, 32, 53, 54, 74, 67, 77, 60, 62, ...(liangshenTargets.length ? [71] : [])];

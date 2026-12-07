@@ -4,6 +4,6 @@
   "dsh-gpt-assistant": "1.1.0",
   "dsh-cloud-browser": "1.1.0",
   "dsh-browserd": "1.0.1",
-  "dsh-host-tools": "1.0.2",
-  "patch": 12
+  "dsh-host-tools": "1.0.3",
+  "patch": 13
 }
