@@ -138,16 +138,16 @@ void main() {
       expect(state.check, UpdateCheckPhase.available);
       expect(state.latest!.version.name, '1.2.0');
       expect(state.asset!.name, 'dafeiyu-1.2.0-arm64.apk');
-      expect(http.urls, [_manifest, m1]);
+      expect(http.urls, [_manifest, m1, _api], reason: 'the newest answer is chosen across every source');
 
       now = now.add(const Duration(hours: 5));
       expect(await controller.autoCheckIfDue(), isFalse);
-      expect(http.requests, hasLength(2), reason: 'throttled');
+      expect(http.requests, hasLength(3), reason: 'throttled');
 
       now = now.add(const Duration(hours: 20));
       http.requests.clear();
       expect(await controller.autoCheckIfDue(), isTrue);
-      expect(http.urls, [m1], reason: 'starts where it worked last time');
+      expect(http.urls, [m1, _manifest, _api], reason: 'starts where it worked last time, still compares every source');
     });
 
     test('switched off: no automatic check', () async {
@@ -192,6 +192,21 @@ void main() {
       expect(await controller.autoCheckIfDue(), isTrue);
       expect(c.read(appUpdateProvider).latest!.version.name, '1.2.1');
       expect(c.read(appUpdateProvider).isSkipped, isFalse);
+    });
+
+    test('skipping an offer immediately switches to a newer hotfix', () async {
+      http.routes[_api] = (_, _) => textResponse(fixture('github_release.json'));
+      final c = container();
+      final controller = await ready(c);
+      expect(await controller.autoCheckIfDue(), isTrue);
+      expect(c.read(appUpdateProvider).latest!.version.name, '1.2.0');
+
+      http.routes[_api] = (_, _) => textResponse(fixture('github_release.json').replaceAll('1.2.0', '1.2.1'));
+      await controller.skipLatestAndCheck();
+
+      final state = c.read(appUpdateProvider);
+      expect(state.latest!.version.name, '1.2.1');
+      expect(state.isSkipped, isFalse);
     });
 
     test('same version as installed → up to date', () async {

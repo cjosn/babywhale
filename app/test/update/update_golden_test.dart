@@ -65,6 +65,12 @@ class FakeUpdate extends AppUpdateController {
     state = state.copyWith(skippedVersion: () => state.latest?.version.toString());
   }
 
+  @override
+  Future<void> skipLatestAndCheck() async {
+    calls.add('skipLatestAndCheck');
+    state = state.copyWith(skippedVersion: () => state.latest?.version.toString());
+  }
+
   /// What [autoCheckIfDue] answers.
   bool offer = false;
 
@@ -277,7 +283,7 @@ void main() {
       await _openSheet(tester);
       await tester.tap(find.text('跳过这个版本'));
       await tester.pumpAndSettle();
-      expect(update.calls, ['skipLatest']);
+      expect(update.calls, ['skipLatestAndCheck']);
       expect(find.text('发现新版本'), findsNothing);
       expect(find.text('已跳过 1.2.0'), findsOneWidget);
     });

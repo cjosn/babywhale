@@ -118,34 +118,54 @@ void main() {
     test('a source stuck on an older release does not hide a newer one', () async {
       // The beta channel still says 1.0.4 while GitHub has 1.2.0 (the shape of
       // the 1.0.4 "you are up to date" reports).
-      const stale = '{"schema":1,"version":"1.0.4+10310405","tag":"v1.0.4",'
+      const stale =
+          '{"schema":1,"version":"1.0.4+10310405","tag":"v1.0.4",'
           '"assets":{"arm64":{"name":"dafeiyu-1.0.4-arm64.apk","size":14,'
           '"sha256":"3a8498bcf7d895bac5c9f2f02829c9ec7064cd8bc7ef9f1792f28277d44839f2"}}}';
       final http = FakeHttp({
         _m1: (_, _) => textResponse(stale),
         _api: (_, _) => textResponse(fixture('github_release.json')),
       });
-      final result = await UpdateChecker(http: http, sources: const UpdateSources(mirrors: _mirrors)).check(
-        preferred: 'manifest:m1',
-        installed: AppVersion.tryParse('1.0.4+10310405'),
-      );
+      final result = await UpdateChecker(
+        http: http,
+        sources: const UpdateSources(mirrors: _mirrors),
+      ).check(preferred: 'manifest:m1', installed: AppVersion.tryParse('1.0.4+10310405'));
       expect(result, isA<CheckFound>());
       expect((result as CheckFound).release.version.toString(), startsWith('1.2.0'));
       expect(http.urls.first, _m1, reason: 'the preferred source is still asked first');
       expect(http.urls, contains(_api));
     });
 
+    test('a newer compatible source does not hide an even newer hotfix', () async {
+      const older =
+          '{"schema":1,"version":"1.6.7+12070146","tag":"v1.6.7",'
+          '"assets":{"arm64":{"name":"dafeiyu-1.6.7-arm64.apk","url":"https://example.com/1.6.7.apk",'
+          '"size":14,"sha256":"3a8498bcf7d895bac5c9f2f02829c9ec7064cd8bc7ef9f1792f28277d44839f2"}}}';
+      const newer =
+          '{"draft":false,"tag_name":"v1.6.8","assets":[{"name":"dafeiyu-1.6.8-arm64.apk",'
+          '"browser_download_url":"https://example.com/1.6.8.apk","size":15,'
+          '"digest":"sha256:4a8498bcf7d895bac5c9f2f02829c9ec7064cd8bc7ef9f1792f28277d44839f2"}]}';
+      final http = FakeHttp({_m1: (_, _) => textResponse(older), _api: (_, _) => textResponse(newer)});
+      final result = await UpdateChecker(
+        http: http,
+        sources: const UpdateSources(mirrors: _mirrors),
+      ).check(preferred: 'manifest:m1', installed: AppVersion.tryParse('1.6.5+12070144'));
+      expect(result, isA<CheckFound>());
+      expect((result as CheckFound).release.version.toString(), '1.6.8');
+      expect(result.endpoint.id, 'api');
+      expect(http.urls, contains(_api), reason: 'the later source must still be asked');
+    });
+
     test('nothing newer anywhere: the newest answer is returned, not a failure', () async {
-      const stale = '{"schema":1,"version":"1.0.4+10310405","tag":"v1.0.4",'
+      const stale =
+          '{"schema":1,"version":"1.0.4+10310405","tag":"v1.0.4",'
           '"assets":{"arm64":{"name":"dafeiyu-1.0.4-arm64.apk","size":14,'
           '"sha256":"3a8498bcf7d895bac5c9f2f02829c9ec7064cd8bc7ef9f1792f28277d44839f2"}}}';
-      final http = FakeHttp({
-        _api: (_, _) => textResponse(stale),
-        _manifest: (_, _) => textResponse(stale),
-      });
-      final result = await UpdateChecker(http: http, sources: const UpdateSources()).check(
-        installed: AppVersion.tryParse('1.0.4+10310405'),
-      );
+      final http = FakeHttp({_api: (_, _) => textResponse(stale), _manifest: (_, _) => textResponse(stale)});
+      final result = await UpdateChecker(
+        http: http,
+        sources: const UpdateSources(),
+      ).check(installed: AppVersion.tryParse('1.0.4+10310405'));
       expect(result, isA<CheckFound>());
       expect((result as CheckFound).release.version.toString(), '1.0.4+10310405');
     });

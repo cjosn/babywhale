@@ -60,13 +60,14 @@ class UpdateChecker {
   Future<CheckResult> check({
     String? preferred,
     void Function(UpdateEndpoint endpoint)? onAttempt,
-    /// What this build is. A source that answers with something no newer than
-    /// this is not the end of the search: another source may still know a
-    /// release (a stale channel must not hide the GitHub release). Null keeps
+
+    /// What this build is. With it, every source is asked and the newest
+    /// release wins: an older channel must not hide a later hotfix. Null keeps
     /// the old behaviour of taking the first answer.
     AppVersion? installed,
   }) async {
     final attempts = <(String, CheckFailure)>[];
+    CheckFound? newest;
     CheckFound? stale;
     for (final endpoint in sources.metadataEndpoints(preferred: preferred)) {
       onAttempt?.call(endpoint);
@@ -74,15 +75,20 @@ class UpdateChecker {
       switch (outcome) {
         case ReleaseInfo release:
           final found = CheckFound(release, endpoint);
-          if (installed == null || release.version.isNewerThan(installed)) return found;
-          // Answering with an older release is not proof that nothing newer
-          // exists: keep the newest answer and ask the next source.
-          if (stale == null || release.version.isNewerThan(stale.release.version)) stale = found;
+          if (installed == null) return found;
+          if (release.version.isNewerThan(installed)) {
+            // A newer compatible answer is not necessarily the newest one:
+            // another source may already carry a later hotfix. Ask the rest.
+            if (newest == null || release.version.isNewerThan(newest.release.version)) newest = found;
+          } else if (stale == null || release.version.isNewerThan(stale.release.version)) {
+            // An older answer is still the best fallback when nothing newer exists.
+            stale = found;
+          }
         case CheckFailure failure:
           attempts.add((endpoint.id, failure));
       }
     }
-    return stale ?? CheckFailed(_summarize(attempts.map((a) => a.$2)), attempts: attempts);
+    return newest ?? stale ?? CheckFailed(_summarize(attempts.map((a) => a.$2)), attempts: attempts);
   }
 
   /// Rate limiting wins (it tells the person "later" for sure); 404 only
