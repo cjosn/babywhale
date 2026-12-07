@@ -52,8 +52,12 @@ object SystemPlugins {
 
     /** Runs dsh-purge's own rule engine before the first DSH spawn, including a safe-mode repair. */
     fun preapplyArg(arg: String): String? {
-        val web = arg.indexOf("$DSH_WEB ")
-        if (web < 0 || arg.indexOf("$DSH_WEB ", web + 1) >= 0) return null
+        val bin = arg.indexOf("/usr/local/bin/dsh ")
+        if (bin < 0 || arg.indexOf("/usr/local/bin/dsh ", bin + 1) >= 0) return null
+        // SafeMode rewrites `dsh web` into `dsh --profile ... web`; both launch
+        // shapes must run the repair, so match the `web` argument itself.
+        val command = arg.substring(bin)
+        if (!Regex("(^|\\s)web(\\s|$)").containsMatchIn(command)) return null
         return PREAPPLY + arg
     }
 

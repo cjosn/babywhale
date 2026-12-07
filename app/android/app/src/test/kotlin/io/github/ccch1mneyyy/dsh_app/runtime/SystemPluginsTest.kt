@@ -39,10 +39,11 @@ class SystemPluginsTest {
     }
 
     @Test fun repairAlsoRunsBeforeSafeModeLaunch() {
-        val safe = "exec /usr/local/bin/dsh web --profile safe --port 1"
+        val safe = SafeMode.profileArg(launch, safe = true)!!
         val command = SystemPlugins.preapplyArg(safe)!!
+        assertTrue(safe.contains("--profile ${SafeMode.PROFILE} --from-default-profile web"))
         assertTrue(command.indexOf("preapply.mjs") < command.indexOf("exec /usr/local/bin/dsh"))
-        assertTrue(command.contains("--profile safe"))
+        assertTrue(command.contains("--profile ${SafeMode.PROFILE}"))
         assertNull(SystemPlugins.preapplyArg("/usr/bin/env"))
     }
 

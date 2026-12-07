@@ -145,3 +145,12 @@ a，不进入跳过展示。
 ode --check。
 3. 语法仍失败时，依次恢复 .dshpurge-compat.bak、.dshpurge.bak，每次恢复后重新检查。
 4. safe mode 也先解包当前 host-tools 并执行该修复，不再跳过。
+
+
+## 1.6.8 safe 命令识别修复
+
+1.6.7 的 host-tools 已能修复损坏文件，但 safe mode 的真实启动参数由 SafeMode.profileArg() 改写为 dsh --profile dsh-app-safe --from-default-profile web。1.6.7 的 preapply 检测只匹配连续的 dsh web，因此真机 safe 启动没有执行修复。
+
+1.6.8 改为解析 dsh 命令参数中的独立 web，同时覆盖正常与 safe 两种真实形状；单元测试直接使用 SafeMode.profileArg(launch, safe = true) 的输出，不再使用手写模拟命令。
+
+DeepSeek 官方账号登录依赖本机引擎的账号桥；引擎起不来时登录自然不可用。1.6.8 修复引擎启动后，正常模式会重新挂载账号桥。
