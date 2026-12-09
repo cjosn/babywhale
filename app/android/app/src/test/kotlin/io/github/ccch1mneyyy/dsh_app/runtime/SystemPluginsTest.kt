@@ -1,7 +1,9 @@
 package io.github.ccch1mneyyy.dsh_app.runtime
 
 import java.io.File
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +47,30 @@ class SystemPluginsTest {
         assertTrue(command.indexOf("preapply.mjs") < command.indexOf("exec /usr/local/bin/dsh"))
         assertTrue(command.contains("--profile ${SafeMode.PROFILE}"))
         assertNull(SystemPlugins.preapplyArg("/usr/bin/env"))
+    }
+
+    @Test fun anIncompletePackageDirectoryIsNotInstalled() {
+        val root = Files.createTempDirectory("system-plugins").toFile()
+        try {
+            val turnBudget = File(root, "turn-budget")
+            File(turnBudget, "lib").mkdirs()
+            File(turnBudget, "package.json").writeText("{}")
+            assertFalse(SystemPlugins.complete(turnBudget, "turn-budget"))
+            File(turnBudget, "lib/index.js").writeText("export {}")
+            assertTrue(SystemPlugins.complete(turnBudget, "turn-budget"))
+
+            val gpt = File(root, "dsh-gpt-assistant")
+            gpt.mkdirs()
+            for (name in listOf("package.json", "lib/index.js", "prompt.md")) {
+                File(gpt, name).parentFile?.mkdirs()
+                File(gpt, name).writeText("x")
+            }
+            assertFalse(SystemPlugins.complete(gpt, "dsh-gpt-assistant"))
+            File(gpt, "preset.json").writeText("{}")
+            assertTrue(SystemPlugins.complete(gpt, "dsh-gpt-assistant"))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test fun patchPathIsInsideTheRootfs() {

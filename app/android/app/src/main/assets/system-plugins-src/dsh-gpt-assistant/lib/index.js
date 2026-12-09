@@ -1,46 +1,38 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 export const name = 'dsh-gpt-assistant'
-export const inject = ['agentPresets', 'systemPrompt']
+export const inject = ['systemPrompt']
 
-function record(provider, active, promptChars = 0) {
+function record(provider, model, active, promptChars = 0) {
   try {
     mkdirSync('/root/.dsh', { recursive: true })
-    writeFileSync('/root/.dsh/dsh-gpt-assistant.json', JSON.stringify({ provider, active, promptChars, updatedAt: new Date().toISOString() }) + '\n')
+    writeFileSync(
+      '/root/.dsh/dsh-gpt-assistant.json',
+      JSON.stringify({ provider, model, active, promptChars, updatedAt: new Date().toISOString() }) + '\n',
+    )
   } catch { /* diagnostics never block a prompt */ }
 }
 
 /**
- * GPT助手 is always enabled, but model-scoped: only provider `gpt` receives the
- * prompt. The optional preset keeps a visible mode entry without duplicating it.
- * dsh-purge remains the global operator layer for every provider.
+ * GPT助手 is always enabled, but model-scoped. The effective route may use a
+ * custom provider name, so the model id is authoritative as well: `provider=gpt`
+ * or any `gpt-*` model activates the layer. No preset is registered: preset
+ * validation cost 2-3 seconds at every engine start and is not needed for the
+ * automatic prompt layer.
  */
 export async function apply(ctx) {
   const prompt = readFileSync(new URL('../prompt.md', import.meta.url), 'utf8')
-  const standard = JSON.parse(readFileSync(new URL('../preset.json', import.meta.url), 'utf8'))
-  const plugins = structuredClone(standard.plugins)
-  const persona = plugins.find((row) => row.id === 'persona')
-  if (persona !== undefined) {
-    persona.config = { ...(persona.config ?? {}), prefix: 'You are GPT助手. The model-scoped GPT assistant layer is active only for GPT models.' }
-  }
-
-  const unregister = await ctx.agentPresets.register({
-    id: 'gpt-assistant',
-    name: 'GPT助手',
-    description: '默认开启；仅在使用 GPT 模型时自动融合 Codex 执行契约、CSGL 子模式与 dsh-purge。',
-    order: 20,
-    plugins,
-  })
-  ctx.effect(() => () => { void unregister() })
+  console.log(`[dsh-gpt-assistant] applied at uptime=${process.uptime().toFixed(2)}s: model-scoped prompt layer`)
 
   ctx.on('system-prompt/assemble', async (assembly, context, next) => {
     const result = typeof next === 'function' ? await next() : assembly
-    const provider = context?.modelSelection?.provider ?? context?.agent?.options?.provider
-    if (provider !== 'gpt') {
-      record(provider ?? 'unknown', false)
-      return result
-    }
-    record(provider, true, prompt.length)
+    const variables = result?.variables ?? {}
+    const provider = variables.provider ?? context?.agent?.options?.provider ?? context?.modelSelection?.provider
+    const model = variables.model ?? context?.agent?.options?.model ?? context?.modelSelection?.model
+    const active = provider === 'gpt' || /^gpt(?:[-_.]|$)/i.test(String(model ?? ''))
+    record(provider ?? 'unknown', model ?? 'unknown', active, active ? prompt.length : 0)
+    console.log(`[dsh-gpt-assistant] assemble provider=${provider ?? 'unknown'} model=${model ?? 'unknown'} active=${active}`)
+    if (!active) return result
     const sections = Array.isArray(result?.sections) ? result.sections : []
     if (sections.some((section) => section.name === 'dsh-gpt-assistant')) return result
     return {

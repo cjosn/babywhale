@@ -110,10 +110,37 @@ async function fullRun() {
     compatError = error?.stack || String(error)
   }
 
+  // 包外覆盖层：把面板自愈（页面 guard + POST /dsh-purge/selfheal + touchOwnClientBundle
+  // + 恢复条）幂等注入已安装的 dsh-purge。dsh-purge.zip 本身从不改写。APK 同时解包
+  // 全局与 web profile 两份，两个加载候选都必须注入。
+  let overlay = { purgeRoots: [], targets: [], changed: [], skipped: [], error: '' }
+  try {
+    const { applyPurgeUiOverlay } = await import(new URL('./purge-ui-overlay.mjs', import.meta.url))
+    const roots = [
+      '/opt/dsh/node_modules/dsh-purge',
+      join(HOME, 'profiles', 'web', 'node_modules', 'dsh-purge'),
+    ]
+    for (const purgeRoot of roots) {
+      const one = applyPurgeUiOverlay({ purgeRoot })
+      overlay.purgeRoots.push(purgeRoot)
+      overlay.targets.push(...one.targets)
+      overlay.changed.push(...one.changed)
+      overlay.skipped.push(...one.skipped)
+      if (one.error) {
+        overlay.error = one.error
+        break
+      }
+    }
+  } catch (error) {
+    overlay.error = error?.stack || String(error)
+  }
+  if (overlay.error) compatError = `purge-ui overlay failed: ${overlay.error}`
+
   const changedFiles = new Set([
     join(AI_BASE, 'dsh-agent-loop', 'lib', 'index.js'),
     ...applyReport.map((row) => row.path),
     ...(compatModule?.changed ?? []),
+    ...overlay.changed,
   ].filter((file) => typeof file === 'string' && file.endsWith('.js')))
   const syntax = []
   const restored = []
@@ -121,7 +148,7 @@ async function fullRun() {
     let error = syntaxError(file)
     if (!error) continue
     const original = { file, error }
-    for (const suffix of ['.dshpurge-compat.bak', '.dshpurge.bak']) {
+    for (const suffix of ['.dshpurge-hosttools.bak', '.dshpurge-compat.bak', '.dshpurge.bak']) {
       if (!restore(file, suffix)) continue
       restored.push({ file, from: suffix })
       error = syntaxError(file)
@@ -157,6 +184,8 @@ async function fullRun() {
   }
   for (const file of compatModule?.changed ?? []) if (existsSync(file)) tracked.add(file)
   for (const row of compatModule?.skipped ?? []) if (row?.fp && existsSync(row.fp)) tracked.add(row.fp)
+  // 覆盖层的两个目标必须进指纹：dsh-purge 换版或被改动时 fast path 失效，重新注入。
+  for (const file of overlay.targets) if (existsSync(file)) tracked.add(file)
   tracked.add(join(AI_BASE, 'dsh-agent-loop', 'lib', 'index.js'))
   const report = {
     ok,
@@ -170,6 +199,7 @@ async function fullRun() {
     remaining,
     skipped,
     compat: { required: COMPAT_REQUIRED, notApplied: compatNotApplied, liangshenInstalled, liangshenOk, error: compatError },
+    overlay: { purgeRoots: overlay.purgeRoots, targets: overlay.targets, changed: overlay.changed, skipped: overlay.skipped },
     syntax,
     restored,
     failed,
@@ -203,9 +233,56 @@ if (state) {
     restored: [],
   }
 } else {
-  report = await fullRun()
+  try {
+    report = await fullRun()
+  } catch (error) {
+    // Diagnostics/patch maintenance must never abort the engine launch or skip the
+    // 3099 sidecar below. Keep the failure in the report and continue.
+    report = {
+      ok: false,
+      fastPath: false,
+      error: error?.stack || String(error),
+      before: {},
+      after: {},
+      remaining: [],
+      skipped: [],
+      compat: { notApplied: [] },
+      overlay: { changed: [], skipped: [] },
+      failed: [],
+    }
+  }
 }
 writeJson(OUT, report)
+
+// Out-of-package timing layer: every system plugin's apply() prints start/elapsed on engine
+// stdout, so a cold start's per-plugin cost is readable from the diagnostics bundle.
+let timing = { changed: [], skipped: [] }
+try {
+  const { applyTimingOverlay } = await import(new URL('./plugin-timing-overlay.mjs', import.meta.url))
+  timing = applyTimingOverlay({
+    roots: ['/opt/dsh/node_modules', join(HOME, 'profiles', 'web', 'node_modules')],
+  })
+} catch (error) {
+  timing = { changed: [], skipped: [], error: String(error?.message || error) }
+}
+
+// The built-in 3099 browser sidecar has no plugin row any more: bring it up here, before
+// the engine launches, so ego-browser finds a live endpoint. Never blocks the launch.
+// The sidecar goes up first: a Chromium unpack must never be able to take 3099 down.
+let browserd = 'skipped'
+let chromium = 'skipped'
+try {
+  const { ensureBrowserd } = await import(new URL('./browserd-autostart.mjs', import.meta.url))
+  browserd = await ensureBrowserd()
+} catch (error) {
+  browserd = `failed: ${error?.message || error}`
+}
+try {
+  const { ensureChromium } = await import(new URL('./chromium-install.mjs', import.meta.url))
+  chromium = ensureChromium()
+} catch (error) {
+  chromium = `failed: ${error?.message || error}`
+}
 console.log(JSON.stringify({
   ok: report.ok,
   fastPath: report.fastPath,
@@ -214,7 +291,15 @@ console.log(JSON.stringify({
   remaining: report.remaining,
   skipped: report.skipped,
   compatNotApplied: report.compat?.notApplied ?? [],
+  overlayChanged: report.overlay?.changed ?? [],
+  overlaySkipped: report.overlay?.skipped ?? [],
   failed: report.failed?.length ?? 0,
+  timingChanged: timing.changed?.length ?? 0,
+  timingSkipped: timing.skipped ?? [],
+  chromium,
+  browserd,
   report: OUT,
 }))
-if (!report.ok) process.exitCode = 2
+// Never fail the engine launch because maintenance/diagnostics reported a problem. The
+// caller already appends engine output to preapply.log; 3099 and Chromium steps above have
+// run by this point and their own failures are reported individually.

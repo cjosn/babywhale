@@ -19,7 +19,7 @@ The APK SHA-256 is in the same release's `SHA256SUMS` and `update.json`.
 - Plugin market, native plugins, MCP and skills
 - Voice input, read-aloud, captions and pets
 - In-app update check and APK install
-- Preinstalled system plugins: `dsh-purge`, `turn-budget`, `GPT助手`, `cloud_browser`, `dsh-browserd`
+- Preinstalled system plugins: `dsh-purge`, `turn-budget`, `GPT助手`, `ego-browser`, `dsh-browserd`
 
 ## GPT Assistant
 
@@ -33,9 +33,9 @@ Results are written to `~/.dsh/dsh-purge/preapply.json` and `preapply.log`. Pend
 
 ## Local Chromium browser
 
-The built-in `cloud_browser` tool connects to `dsh-browserd` at `127.0.0.1:3099` without a token. `open` reads rendered pages, `act` uses a virtual mouse and keyboard, `screenshot`/`pdf` save artifacts, and `status` checks the service.
+The built-in `dsh-ego-browser` system plugin (`ego_*` structured tools) drives the local Chromium: it ships `runtime/ego-linux`, controls the browser over CDP, and provides a right-sidebar watch panel with live frames and mouse takeover.
 
-Open `http://127.0.0.1:3099/ui` in the DSH sidebar browser to watch the latest page and virtual mouse. If Chromium is absent, `dsh-browserd/install.sh` prepares it on demand. The protocol and limits are in [docs/cloud-browser.md](docs/cloud-browser.md).
+Chromium comes from the built-in `dsh-browserd` (`127.0.0.1:3099`): `dsh-host-tools` starts that sidecar idempotently before every engine launch, and `ego-browser`'s `chromePath` points at its ARM64 Chromium. If Chromium is absent, `dsh-browserd/install.sh` prepares it on demand. Limits and troubleshooting are in [docs/ego-browser.md](docs/ego-browser.md).
 
 ## Build
 

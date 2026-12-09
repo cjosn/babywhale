@@ -9,6 +9,7 @@ import 'dsh_ui/dsh_ui_plugin.dart';
 import '../../state/sessions_state.dart' show localWorkspaceDir;
 import 'render/code_block.dart' show languageForPath;
 import 'render/diff_view.dart';
+import 'render/media_url.dart';
 
 /// 插件工具的原生卡片(结果 meta 里的 `dsh-go/view`,见
 /// `docs/design/native-plugins-views.md` §8):null = 没有;
@@ -326,6 +327,34 @@ class ToolView {
   }
 
   bool get hasImages => images.isNotEmpty || imagePath != null;
+
+  /// The result's own media fields (`"video_url": "https://…/abc"`): what the
+  /// field name or a MIME type beside it settles, and the addresses only a
+  /// Content-Type probe can settle.
+  late final MediaUrlScan mediaFields = item.status == ToolStatus.succeeded
+      ? scanMediaFieldsInText(item.resultText)
+      : const MediaUrlScan();
+
+  /// Picture / video addresses the result text names (a tool that generated
+  /// media and answered with its URL or its path, JSON included), in order,
+  /// each once. Only what the text itself settles; anything else stays text.
+  late final List<MediaUrl> mediaUrls = _mediaUrls();
+
+  List<MediaUrl> _mediaUrls() {
+    if (item.status != ToolStatus.succeeded) return const [];
+    final out = <MediaUrl>[];
+    final seen = <String>{};
+    for (final media in [...mediaUrlsIn(item.resultText), ...mediaFields.media]) {
+      if (seen.add(media.url)) out.add(media);
+    }
+    return List.unmodifiable(out);
+  }
+
+  /// Addresses of [mediaFields] that only a Content-Type probe can settle.
+  late final List<String> mediaProbeUrls = [
+    for (final url in mediaFields.probes)
+      if (!mediaUrls.any((media) => media.url == url)) url,
+  ];
 
   /// 结果文本(原样,含 ANSI)。
   String get resultText => item.resultText;

@@ -27,6 +27,8 @@ import 'markdown_blocks.dart';
 import 'markdown_image.dart';
 import 'markdown_math.dart';
 import 'math_syntax.dart';
+import 'media_url.dart';
+import 'media_url_card.dart';
 import 'stream_repair.dart';
 import 'table_syntax.dart';
 
@@ -235,10 +237,34 @@ class MarkdownBody extends StatefulWidget {
     );
   }
 
-  static final _streamingPatterns = [_cursorPattern];
+  static final _streamingPatterns = [_cursorPattern, _mediaUrlPattern];
+
+  /// A media address written as text (`https://…/a.png`, `data:image/…`,
+  /// `out/demo.mp4`): drawn as a card. The pattern only claims addresses it
+  /// knows are media, so every other link keeps its own rendering.
+  static final _mediaUrlPattern = InlinePattern(
+    pattern: mediaUrlPattern,
+    builder: (context, match, style) {
+      final media = mediaUrlOf(match[0]!);
+      if (media == null) return TextSpan(text: match[0], style: style);
+      return WidgetSpan(alignment: PlaceholderAlignment.middle, child: MediaUrlCard(url: media));
+    },
+  );
+
+  static final _mediaPatterns = [_mediaUrlPattern];
+
+  /// `![…](video.mp4)`: the image builder gets a video's address too.
+  static Widget _imageBuilder(BuildContext context, String url, double? width, double? height) {
+    final media = mediaUrlOf(url);
+    if (media != null && media.isVideo) return MediaUrlCard(url: media);
+    return markdownImageBuilder(context, url, width, height);
+  }
 
   /// The cursor with a [MarkdownPatterns] list, one list per list.
   static final _streamingWith = Expando<List<InlinePattern>>('streamingWith');
+
+  /// The media pattern with a [MarkdownPatterns] list, one list per list.
+  static final _mediaWith = Expando<List<InlinePattern>>('mediaWith');
 
   // Builders stay static. gpt_markdown 1.4.0's config.isSame ignores
   // onLinkTap identity; its cached spans may retain this context-only callback.
@@ -670,9 +696,12 @@ class _MarkdownBodyState extends State<MarkdownBody> {
       revealFadeSeconds: MarkdownBody._revealFade,
       inlinePatterns: switch ((widget.streaming && !widget.reveal, MarkdownPatterns.maybeOf(context))) {
         (true, null) => MarkdownBody._streamingPatterns,
-        (false, null) => null,
-        (true, final extra?) => MarkdownBody._streamingWith[extra] ??= [...MarkdownBody._streamingPatterns, ...extra],
-        (false, final extra?) => extra,
+        (false, null) => MarkdownBody._mediaPatterns,
+        (true, final extra?) => MarkdownBody._streamingWith[extra] ??= [
+          ...MarkdownBody._streamingPatterns,
+          ...extra,
+        ],
+        (false, final extra?) => MarkdownBody._mediaWith[extra] ??= [...extra, MarkdownBody._mediaUrlPattern],
       },
       onLinkTap: (url, title) => MarkdownBody._onLinkTap(context, url, title),
       codeBuilder: MarkdownBody._codeBuilder,
@@ -681,7 +710,7 @@ class _MarkdownBodyState extends State<MarkdownBody> {
       headingBuilder: MarkdownBody._headingBuilder,
       inlineLatexBuilder: MarkdownMath.inline,
       blockLatexBuilder: MarkdownMath.block,
-      imageBuilder: markdownImageBuilder,
+      imageBuilder: MarkdownBody._imageBuilder,
       orderedListBuilder: MarkdownLists.ordered,
       unOrderedListBuilder: MarkdownLists.unordered,
     );

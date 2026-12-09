@@ -34,8 +34,8 @@ object SystemPlugins {
             "echo '[dsh-app] dsh-purge preapply reported failures; see /root/.dsh/dsh-purge/preapply.json'; "
 
     /** The system packages in the order they are unpacked. */
-    val PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant", "dsh-cloud-browser", "dsh-browserd", "dsh-host-tools")
-    private val PROFILE_PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant", "dsh-cloud-browser")
+    val PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant", "dsh-ego-browser", "dsh-browserd", "dsh-host-tools")
+    private val PROFILE_PACKAGES = listOf("dsh-purge", "turn-budget", "dsh-gpt-assistant", "dsh-ego-browser")
 
     /** The launch shell command with the system overlay; null when [arg] is not the `dsh web` launch. */
     fun launchArg(arg: String): String? {
@@ -66,6 +66,41 @@ object SystemPlugins {
     fun preapplyFile(rootfs: File): File = File(rootfs, "opt/dsh/node_modules/dsh-host-tools/preapply.mjs")
 
     /**
+     * Files without which a package cannot load. A directory left behind by an
+     * older/partial extraction is not an installation: the marker must never make
+     * that package look current.
+     */
+    private val REQUIRED_FILES = mapOf(
+        "dsh-purge" to listOf("package.json", "lib/core.js", "lib/index.js", "client.js"),
+        "turn-budget" to listOf("package.json", "lib/index.js"),
+        "dsh-gpt-assistant" to listOf("package.json", "lib/index.js", "prompt.md", "preset.json"),
+        "dsh-ego-browser" to listOf(
+            "package.json",
+            "dsh-plugin.json",
+            "lib/index.js",
+            "lib/client.js",
+            "runtime/ego-linux/bin/ego-browser.mjs",
+        ),
+        "dsh-browserd" to listOf(
+            "package.json",
+            "server.mjs",
+            "engine.mjs",
+            "node_modules/puppeteer-core/package.json",
+        ),
+        "dsh-host-tools" to listOf(
+            "package.json",
+            "preapply.mjs",
+            "runtime-skipped-compat.mjs",
+            "browserd-autostart.mjs",
+            "purge-ui-overlay.mjs",
+            "purge-guard.snippet.js",
+        ),
+    )
+
+    internal fun complete(directory: File, name: String): Boolean =
+        directory.isDirectory && REQUIRED_FILES.getValue(name).all { File(directory, it).isFile }
+
+    /**
      * Unpacks the bundled packages and writes the overlay. Returns false when the
      * assets are missing or the rootfs could not be written; the caller logs that
      * and starts the engine without the overlay rather than failing the launch.
@@ -76,18 +111,27 @@ object SystemPlugins {
             val modules = File(rootfs, NODE_MODULES)
             val profileModules = File(rootfs, PROFILE_MODULES)
             val marker = File(rootfs, MARKER)
-            val installed = PACKAGES.all { File(modules, it).isDirectory } &&
-                PROFILE_PACKAGES.all { File(profileModules, it).isDirectory }
             val current = marker.isFile && marker.readText() == versions
-            if (!installed || !current) {
-                for (name in PACKAGES) {
-                    extract(context, "$ASSET_ROOT/$name.zip", File(modules, name))
+            // A changed bundle refreshes everything; an unchanged bundle repairs
+            // only the incomplete package, so one bad directory cannot poison the
+            // marker forever and silently disable its plugin.
+            for (name in PACKAGES) {
+                val destination = File(modules, name)
+                if (!current || !complete(destination, name)) {
+                    extract(context, "$ASSET_ROOT/$name.zip", destination)
                 }
-                for (name in PROFILE_PACKAGES) {
-                    extract(context, "$ASSET_ROOT/$name.zip", File(profileModules, name))
-                }
-                writeAtomically(marker, versions)
             }
+            for (name in PROFILE_PACKAGES) {
+                val destination = File(profileModules, name)
+                if (!current || !complete(destination, name)) {
+                    extract(context, "$ASSET_ROOT/$name.zip", destination)
+                }
+            }
+            if (!PACKAGES.all { complete(File(modules, it), it) } ||
+                !PROFILE_PACKAGES.all { complete(File(profileModules, it), it) }) {
+                throw IOException("system plugin extraction incomplete")
+            }
+            writeAtomically(marker, versions)
             writeAtomically(file(rootfs), readAsset(context, PATCH_ASSET))
             true
         } catch (_: Exception) {

@@ -10,6 +10,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../artifact_preview.dart' show ArtifactPreviewPage, ImageViewerPage;
 import '../render/markdown_image.dart' show MarkdownImageScope;
+import '../render/media_url_card.dart' show MediaUrlCard, ProbedMediaUrlCard;
 import '../tool_view.dart';
 import 'image_gallery.dart' show ViewerImage;
 
@@ -60,16 +61,33 @@ class ToolImages extends ConsumerWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final cellWidth = sources.length > 1 ? (width - 8) / 2 : width;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (var index = 0; index < sources.length; index++)
-              SizedBox(
-                width: cellWidth,
-                height: 144,
-                child: _Thumbnail(name: sources[index].name, image: sources[index].image, onTap: () => open(index)),
+            if (sources.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var index = 0; index < sources.length; index++)
+                    SizedBox(
+                      width: cellWidth,
+                      height: 144,
+                      child: _Thumbnail(name: sources[index].name, image: sources[index].image, onTap: () => open(index)),
+                    ),
+                ],
               ),
+            // Addresses the result text names (a generated picture / video):
+            // the same cards a reply shows for them.
+            for (final media in view.mediaUrls)
+              Padding(
+                padding: EdgeInsets.only(top: sources.isEmpty ? 0 : 8),
+                child: MediaUrlCard(url: media),
+              ),
+            // Addresses with no ending and no MIME type: a card once the server
+            // says they are a picture or a video, nothing otherwise.
+            for (final url in view.mediaProbeUrls) ProbedMediaUrlCard(url: url),
           ],
         );
       },

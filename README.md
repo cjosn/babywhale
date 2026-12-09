@@ -19,7 +19,7 @@ APK 的 SHA-256 在同一个 Release 的 `SHA256SUMS` 和 `update.json` 里。
 - 插件市场、原生插件、MCP、技能
 - 手机语音输入、朗读、字幕、宠物
 - App 内检查更新，直接安装新版本
-- 系统级预装插件：`dsh-purge`、`turn-budget`、`GPT助手`、`cloud_browser`、`dsh-browserd`
+- 系统级预装插件：`dsh-purge`、`turn-budget`、`GPT助手`、`ego-browser`、`dsh-browserd`
 
 ## GPT助手
 
@@ -33,9 +33,9 @@ APK 的 SHA-256 在同一个 Release 的 `SHA256SUMS` 和 `update.json` 里。
 
 ## 本机 Chromium 浏览器
 
-内置 `cloud_browser` 工具，默认连接 `127.0.0.1:3099` 的 `dsh-browserd`，无需 token：`open` 读取真实渲染页面，`act` 用虚拟鼠标点击/输入/选择/按键/滚动，`screenshot`/`pdf` 保存产物，`status` 检查服务。
+内置 `dsh-ego-browser` 系统插件（`ego_*` 结构化工具），驱动本机 Chromium：它自带 `runtime/ego-linux`，通过 CDP 管理浏览器，并在右侧栏提供实时画面与鼠标接管。
 
-DSH 侧栏浏览器打开 `http://127.0.0.1:3099/ui` 可看到最近页面和虚拟鼠标位置。Chromium 缺失时由 `dsh-browserd/install.sh` 按需准备。完整协议和边界见 [docs/cloud-browser.md](docs/cloud-browser.md)。
+Chromium 由内置 `dsh-browserd`（`127.0.0.1:3099`）提供：`dsh-host-tools` 在每次启动引擎前幂等拉起该 sidecar，`ego-browser` 的 `chromePath` 指向它的 ARM64 Chromium。Chromium 缺失时由 `dsh-browserd/install.sh` 按需准备。边界与排障见 [docs/ego-browser.md](docs/ego-browser.md)。
 
 ## 构建
 

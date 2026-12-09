@@ -167,7 +167,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
     )
     private fun tawcEngine() = DirectLaunch.Preference(
-        saved = prefs.getBoolean(K_TAWC_ENGINE, false),
+        // No saved choice: use the faster launcher whenever this build/device supports it,
+        // unless the user explicitly selected Direct. An explicit off remains off.
+        saved = defaultTawc(
+            savedTawc = if (prefs.contains(K_TAWC_ENGINE)) prefs.getBoolean(K_TAWC_ENGINE, false) else null,
+            directSelected = prefs.getBoolean(K_DIRECT_ENGINE, false),
+        ),
         available = tawcEngineUnavailable() == null,
         failedRuntime = prefs.getString(K_TAWC_FAILED, null),
         runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
@@ -193,8 +198,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     /**
-     * The opt-in tawcroot launch, off by default; same rules as [setDirectEngine]. Only one
-     * of the two is on at a time. Turning it on forgets an earlier failed tawcroot start.
+     * The tawcroot launch, on by default when available; same rules as [setDirectEngine].
+     * Only one of the two is on at a time. Turning it on forgets an earlier failed start.
      */
     @Synchronized fun setTawcEngine(enabled: Boolean) {
         check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
@@ -1201,6 +1206,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val LATEST_FAILURE_LOG = "failure-latest.log"
 
         @Volatile private var instance: RuntimeController? = null
+
+        /** Explicit tawcroot choice wins; otherwise it is on unless Direct was selected. */
+        internal fun defaultTawc(savedTawc: Boolean?, directSelected: Boolean): Boolean =
+            savedTawc ?: !directSelected
 
         fun get(context: Context): RuntimeController =
             instance ?: synchronized(this) {

@@ -1,7 +1,7 @@
 // engine.mjs — 本地无头 Chromium 引擎（puppeteer-core 驱动，兼容 proot/Android）
 // 之所以用 puppeteer 而非 playwright：Browserless 的 /function 代码里用的是
 // waitUntil: 'networkidle2'、page.mouse.wheel({deltaY}) 这类 puppeteer 语义，
-// 直接执行才能与现有 cloud_browser 工具 100% 兼容。
+// 直接执行才能与 Browserless 兼容协议的调用方 100% 兼容。
 import { mkdir, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'

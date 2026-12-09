@@ -1,5 +1,6 @@
 // server.mjs — Browserless 兼容的本地浏览器服务（dsh-browserd）
-// 端点与官方 Browserless 对齐，cloud_browser 只要把 endpoint 指向本服务即可工作：
+// 大肥鱼内置的 3099 sidecar：给 ego-browser 提供本机 Chromium 引擎，自身不需要 token。
+// 端点与官方 Browserless 对齐：
 //   GET  /pressure                    健康检查
 //   GET  /status                      引擎状态
 //   GET  /reader/<url>                纯文本读取（渲染后正文）

@@ -20,6 +20,8 @@ import '../dsh_ui/dsh_ui.dart';
 import '../../plugins/native/message_plugin_menu.dart';
 import '../../share/share_entry.dart' show shareReply;
 import '../render/markdown_body.dart';
+import '../render/media_url.dart' show scanMediaFieldsInText;
+import '../render/media_url_card.dart' show ProbedMediaUrlCard;
 import 'message_actions.dart';
 import 'stream_row.dart';
 import 'thinking_pill.dart';
@@ -184,6 +186,10 @@ class _AssistantMessageState extends State<AssistantMessage> {
     }
 
     final actions = widget.showActions && !streaming && text.isNotEmpty;
+    // A reply that pastes a result's JSON (`"video_url": "https://…/abc"`):
+    // the address has no ending, so its kind comes from the server. Only once
+    // the reply is over — a half-written address is not worth a request.
+    final probes = streaming ? const <String>[] : scanMediaFieldsInText(text).probes;
     final reply = HoldLift(
       behavior: HitTestBehavior.opaque,
       onLongPress: streaming || text.isEmpty ? null : () => _menu(text),
@@ -201,6 +207,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
           ],
           if (text.isNotEmpty)
             _textAfterThinking ? _FirstTextIn(child: _markdown(text, streaming)) : _markdown(text, streaming),
+          for (final url in probes) ProbedMediaUrlCard(url: url),
           if (item.interrupted) const _InterruptedMark(),
           // 一轮结束时和输入条上的胶囊同一节奏展开:胶囊收回多少,这里长出
           // 多少,回答不会先被顶上去再落回来。打开对话时已结束的轮直接展开。

@@ -286,15 +286,25 @@ void main() {
   SettingsSwitchTile tawcTile(WidgetTester tester) =>
       tester.widget<SettingsSwitchTile>(find.byType(SettingsSwitchTile).last);
 
-  testWidgets('tawcroot switch is off by default and turns on through the bridge', (tester) async {
+  testWidgets('tawcroot switch follows the default-on status and turns off through the bridge', (tester) async {
     final bridge = _Bridge();
-    await show(tester, _Runtime(const RuntimeStatus(phase: RuntimePhase.installed, tawcEngineAvailable: true)), bridge);
+    await show(
+      tester,
+      _Runtime(
+        const RuntimeStatus(
+          phase: RuntimePhase.installed,
+          tawcEngineAvailable: true,
+          tawcEngineEnabled: true,
+        ),
+      ),
+      bridge,
+    );
     final l10n = lookupL10n(AppLocale.zhCN);
-    expect(tawcTile(tester).value, isFalse);
+    expect(tawcTile(tester).value, isTrue);
     expect(tawcTile(tester).subtitle, l10n.phoneTawcHint);
     await tester.tap(find.byType(Switch).last);
     await tester.pumpAndSettle();
-    expect(bridge.tawcChanges, [true]);
+    expect(bridge.tawcChanges, [false]);
     expect(bridge.changes, isEmpty);
   });
 

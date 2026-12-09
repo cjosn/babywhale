@@ -1,11 +1,11 @@
 # dsh-browserd
 
-大肥鱼内置的本机 ARM64 Chromium sidecar，给 `cloud_browser` 提供免 token 的 Browserless 兼容协议。
+大肥鱼内置的本机 ARM64 Chromium sidecar，给 `dsh-ego-browser` 提供浏览器引擎。
 
 - 服务：`http://127.0.0.1:3099`
 - 系统包：`/opt/dsh/node_modules/dsh-browserd`
 - Chromium：`/root/.cache/dsh-browserd/chromium/chrome-linux/chrome`
-- 自动启动：`dsh-cloud-browser` apply 时调用 `autostart.mjs`
+- 自动启动：`dsh-host-tools` 在每次启动引擎前调用 `autostart.mjs`（幂等）
 - 侧栏画面：`http://127.0.0.1:3099/ui`
 - 帧和虚拟鼠标：`/frame.json`
 

@@ -16,6 +16,10 @@
   disabled: true
 - id: dsh-purge-redteam-ui
   disabled: true
+# Revoked: the self-installed cloud browser. An older install may still sit in
+# the rootfs or the profile's node_modules, so it is disabled explicitly.
+- id: dsh-cloud-browser
+  disabled: true
 
 # Keep the purge bundle's system-prompt treatment without a desktop persona.
 - id: system-prompt
@@ -68,13 +72,18 @@
         providers: [gpt]
 
     # GPT 助手：Codex 执行契约 + CSGL 子模式，和 dsh-purge 操作层融合。
-    # 云端浏览器：Browserless 兼容，open 可回退到文本阅读；act/screenshot/pdf 需 token。
-    - id: dsh-app-cloud-browser
-      name: 'file:///opt/dsh/node_modules/dsh-cloud-browser/lib/index.js'
-      config:
-        endpoint: 'http://127.0.0.1:3099'
-        readerEndpoint: 'http://127.0.0.1:3099/reader'
-        readerFallback: true
-        allowPrivateHosts: false
     - id: dsh-app-gpt-assistant
       name: 'dsh-gpt-assistant'
+
+    # Agent 浏览器：ego_* 结构化工具 + 原生右侧栏实时画面与鼠标接管。
+    # `name` must stay the package name — the client-modules scan matches the
+    # nearest manifest name against the loader specifier, and any other
+    # specifier drops the watch panel while the host tools keep working.
+    # Chrome comes from the built-in 3099 sidecar's Chromium; the engine runs
+    # as root inside PRoot, so --no-sandbox is passed through chromeArgs
+    # (setting chromePath bypasses the bundled wrapper that would add it).
+    - id: ego-browser
+      name: 'dsh-ego-browser'
+      config:
+        chromePath: '/root/.cache/dsh-browserd/chromium/chrome-linux/chrome'
+        chromeArgs: '--no-sandbox'

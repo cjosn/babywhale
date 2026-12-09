@@ -535,7 +535,8 @@ class ToolDetail extends StatelessWidget {
       } else {
         // Images belong to the result: under its text, or in its place.
         final text = view.resultText.trimRight();
-        final images = view.hasImages
+        final media = view.hasImages || view.mediaUrls.isNotEmpty || view.mediaProbeUrls.isNotEmpty;
+        final images = media
             ? Padding(
                 padding: EdgeInsets.fromLTRB(12, text.isEmpty ? 4 : 0, 12, 12),
                 child: ToolImages(view: view),
@@ -572,7 +573,7 @@ class ToolDetail extends StatelessWidget {
       );
     }
 
-    if (view.hasImages && !imagesShown) {
+    if ((view.hasImages || view.mediaUrls.isNotEmpty || view.mediaProbeUrls.isNotEmpty) && !imagesShown) {
       sections.add(
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),

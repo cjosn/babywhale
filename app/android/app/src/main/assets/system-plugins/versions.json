@@ -1,9 +1,9 @@
 {
   "dsh-purge": "1.1.71-full",
   "turn-budget": "2.1.0",
-  "dsh-gpt-assistant": "1.1.0",
-  "dsh-cloud-browser": "1.1.0",
+  "dsh-gpt-assistant": "1.2.0",
+  "dsh-ego-browser": "0.9.14",
   "dsh-browserd": "1.0.1",
-  "dsh-host-tools": "1.0.3",
-  "patch": 13
+  "dsh-host-tools": "1.1.1",
+  "patch": 20
 }

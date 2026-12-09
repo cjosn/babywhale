@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "private": true,
   "type": "module",
-  "description": "Local token-free Chromium sidecar for DSH cloud_browser, with virtual mouse and sidebar viewer.",
+  "description": "Built-in local Chromium sidecar on 127.0.0.1:3099; the browser engine behind dsh-ego-browser, with virtual mouse and sidebar viewer.",
   "scripts": {
     "start": "node server.mjs",
     "smoke": "node smoke.mjs"
