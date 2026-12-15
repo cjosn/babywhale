@@ -1,45 +1,119 @@
-# 大肥鱼
+<div align="center">
 
-大肥鱼是 Android 上的 DeepSeek Harness 客户端。它把本机引擎、对话、工作区、插件和远程主机放进一个 App，手机上可以直接跑，也可以连电脑上的 DSH。
+# 🐋 大肥鱼 · Dafeiyu
+
+**把 DeepSeek Harness 装进手机。**
+免 Root 的 PRoot 本机引擎，也能反过来遥控你电脑上的 DSH。
+
+[![Release](https://img.shields.io/github/v/release/cjosn/babywhale?style=flat-square&label=release&color=0ea5e9)](https://github.com/cjosn/babywhale/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/cjosn/babywhale/total?style=flat-square&label=downloads&color=22c55e)](https://github.com/cjosn/babywhale/releases)
+[![Stars](https://img.shields.io/github/stars/cjosn/babywhale?style=flat-square&label=stars&color=f59e0b)](https://github.com/cjosn/babywhale/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/cjosn/babywhale?style=flat-square&label=last%20commit&color=8b5cf6)](https://github.com/cjosn/babywhale/commits/main)
+[![License](https://img.shields.io/github/license/cjosn/babywhale?style=flat-square&label=license&color=64748b)](LICENSE)
+
+[**下载 APK**](https://github.com/cjosn/babywhale/releases/latest) · [更新日志](https://github.com/cjosn/babywhale/releases) · [文档](#文档) · [构建](#构建)
+
+<sub>Android · arm64 · Flutter · PRoot · 内置 DSH 0.2.2-rc.5</sub>
+
+</div>
+
+---
+
+## 它解决什么问题
+
+手机上的 AI 客户端大多只是个壳：模型在云端，工具在云端，你的文件、终端、项目全都不在。大肥鱼走的是另一条路——**把一个完整的 DeepSeek Harness 引擎塞进 Android**。
+
+| | 传统手机 AI App | 大肥鱼 |
+| --- | --- | --- |
+| 引擎 | 云端 API | **本机 PRoot Ubuntu**，免 Root、免 Termux |
+| 工具 | 服务商提供 | 文件、终端、计划任务、子智能体、插件、MCP、技能，全在你手机上跑 |
+| 数据 | 上传到云端 | 留在设备里，`/root` 用户数据可原地升级并保留 |
+| 远程 | 只能连自己 | 也能当客户端，连你电脑/服务器上的 DSH |
+
+一次安装，手机既是**客户端**也是**主机**。
+
+## 最近更新
+
+### v1.6.35 · DSH 0.2.2-rc.5、多页面 Blender、全屏画幅
+
+- **引擎升级到 DSH 0.2.2-rc.5**：只替换应用持有的引擎路径，已装的 Linux 系统、软件、`/root` 数据、对话、工作区、设置与 Blender 全部保留
+- **Blender 多页面**：侧栏新增页面切换条，会话主页面 / 示例页 / 自建页互相隔离，示例页不会被 AI 当成工作页
+- **材质工坊**：不调用模型也能新建 PBR 材质、套用物体、添加基础体，每步写入当前页时间轴并生成 GLB 快照
+- **全屏画幅**：GLB 预览一键全屏，自动隐藏建模网格、横屏并隐藏系统栏，适合展示成品；Web 视频卡片同样支持
+- **精简**：GPT 助手与 dsh-purge 不再内置（此前的 149 个补丁收敛到 146 个），包体更干净
+
+<details>
+<summary><b>更早的版本</b></summary>
+
+| 版本 | 日期 | 主题 |
+| --- | --- | --- |
+| v1.6.34 | 12-14 | 手机端 Blender 工作台：一键安装 Blender + glTF 依赖，自动挑选可用镜像 |
+| v1.6.33 | 12-14 | 建模与长对话更新，Sculta 3D 稳定性修复 |
+| v1.6.32 | 12-14 | 建模侧栏与长对话修复，横屏/窄屏视口与 WebGL 上下文恢复 |
+| v1.6.31 | 12-13 | 集成 Sculta 3D 建模与实时可视化（Rust/WASM + three.js） |
+
+</details>
+
+## 核心能力
+
+<table>
+<tr><td width="120"><b>🧠 引擎</b></td><td>
+
+本机 PRoot 引擎，免 Root、免 Termux；内置 DSH 0.2.2-rc.5，支持本机 / SSH / 远程主机三种模式切换
+
+</td></tr>
+<tr><td><b>💬 对话</b></td><td>
+
+会话、工作区、文件、终端、计划任务、子智能体；语音输入、朗读、字幕
+
+</td></tr>
+<tr><td><b>🧊 建模</b></td><td>
+
+Blender 工作台（多页面、材质工坊、GLB 全屏画幅）＋ Sculta 3D 实时可视化：求值、检查、预览、导出共用同一个 WASM 工作线程
+
+</td></tr>
+<tr><td><b>🌐 浏览器</b></td><td>
+
+内置 <code>dsh-ego-browser</code> 与 <code>dsh-browserd</code>（<code>127.0.0.1:3099</code>）驱动本机 Chromium，通过 CDP 管理，右侧栏实时画面 + 鼠标接管
+
+</td></tr>
+<tr><td><b>🧩 扩展</b></td><td>
+
+插件市场、原生插件、MCP、技能；系统级插件随包装配
+
+</td></tr>
+<tr><td><b>📱 体验</b></td><td>
+
+原生界面 + 网页界面双形态，桌宠，App 内检查更新并直接安装
+
+</td></tr>
+</table>
 
 ## 下载
 
-- 最新版：<https://github.com/cjosn/babywhale/releases/latest>
-- 更新清单：<https://github.com/cjosn/babywhale/releases/latest/download/update.json>
-- 常规手机用 `arm64` 包。
+| 文件 | 说明 |
+| --- | --- |
+| `dafeiyu-<版本>-arm64.apk` | 正式安装包，常规手机选这个 |
+| `SHA256SUMS` | 校验和 |
+| `update.json` | 更新清单，供 App 内检查更新使用 |
 
-APK 的 SHA-256 在同一个 Release 的 `SHA256SUMS` 和 `update.json` 里。
+下载 → 安装前请确认 `SHA256SUMS` 与 `update.json` 里的哈希一致。
 
-## 功能
+## 技术栈
 
-- 本机 PRoot 引擎，免 Root、免 Termux
-- 对话、工作区、文件、终端、计划任务、子智能体
-- 本机 / SSH / 远程主机切换
-- 原生界面与网页界面
-- 插件市场、原生插件、MCP、技能
-- 手机语音输入、朗读、字幕、宠物
-- App 内检查更新，直接安装新版本
-- 系统级预装插件：`dsh-purge`、`turn-budget`、`GPT助手`、`ego-browser`、`dsh-browserd`
-
-## GPT助手
-
-`GPT助手` 默认开启，面向 GPT-6.1 Sol。它把 GPT 执行契约、CSGL 子模式和 dsh-purge 操作层组合在一起；只有模型路由的 `provider` 为 `gpt` 时才注入，国模继续使用标准模式或 dsh-purge 模式。preset 列表保留入口，但无需手动选择。
-
-## dsh-purge 启动前预打
-
-完整 `dsh-purge 1.1.71` 源码原样随 APK 分发。App 在 `exec dsh web` 前调用包外的 `dsh-host-tools`，复用同一份 `ALL_PATCHES/applyPatches` 预打，再运行运行时兼容补丁并用原 `core.patchStatus()` 逐项回读。
-
-结果写入 `~/.dsh/dsh-purge/preapply.json` 和 `preapply.log`。`pending` 必须清零；非桌面的 skipped 也按兼容补丁补齐，条件不适用项才保留。详细状态与原因见 [docs/dsh-purge-pending-skipped.md](docs/dsh-purge-pending-skipped.md)。
-
-## 本机 Chromium 浏览器
-
-内置 `dsh-ego-browser` 系统插件（`ego_*` 结构化工具），驱动本机 Chromium：它自带 `runtime/ego-linux`，通过 CDP 管理浏览器，并在右侧栏提供实时画面与鼠标接管。
-
-Chromium 由内置 `dsh-browserd`（`127.0.0.1:3099`）提供：`dsh-host-tools` 在每次启动引擎前幂等拉起该 sidecar，`ego-browser` 的 `chromePath` 指向它的 ARM64 Chromium。Chromium 缺失时由 `dsh-browserd/install.sh` 按需准备。边界与排障见 [docs/ego-browser.md](docs/ego-browser.md)。
+![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white)
+![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/PRoot-7F52FF?style=flat-square&logo=linux&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust%2FWASM-000000?style=flat-square&logo=rust&logoColor=white)
+![three.js](https://img.shields.io/badge/three.js-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![Blender](https://img.shields.io/badge/Blender-EA7600?style=flat-square&logo=blender&logoColor=white)
+![Chromium](https://img.shields.io/badge/Chromium%20CDP-4285F4?style=flat-square&logo=googlechrome&logoColor=white)
 
 ## 构建
 
-需要 Flutter、JDK 17、Android SDK 36 和 Node.js 24。
+需要 **Flutter**、**JDK 17**、**Android SDK 36**、**Node.js 24**。
 
 ```bash
 cd app
@@ -47,12 +121,24 @@ flutter pub get
 flutter build apk --release --flavor arm64 --target-platform android-arm64
 ```
 
-输出在 `app/build/app/outputs/flutter-apk/app-arm64-release.apk`。
+产物：`app/build/app/outputs/flutter-apk/app-arm64-release.apk`
 
-## 来源
+## 文档
 
-大肥鱼由 cjosn 维护，是 YG 的 DSH Go 的 fork。
+- [ego-browser 边界与排障](docs/ego-browser.md)
+- [dsh-purge pending / skipped 说明](docs/dsh-purge-pending-skipped.md)
+- [第三方组件与素材](THIRD_PARTY_NOTICES.md) · [ASSETS.md](ASSETS.md)
 
-## 许可
+## 来源与许可
 
-代码按 AGPL-3.0 发布，`sdk/` 和 `examples/` 为 MIT。第三方组件和素材的许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [ASSETS.md](ASSETS.md)。
+大肥鱼由 [cjosn](https://github.com/cjosn) 维护，是 YG 的 DSH Go 分支。
+
+代码以 **AGPL-3.0** 发布，`sdk/` 与 `examples/` 为 MIT。
+
+<div align="center">
+
+如果这个项目对你有用，点个 ⭐ 是最好的支持。
+
+[![Star History Chart](https://api.star-history.com/svg?repos=cjosn/babywhale&type=Date&theme=dark)](https://star-history.com/#cjosn/babywhale&Date)
+
+</div>
