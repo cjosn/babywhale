@@ -11,7 +11,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/cjosn/babywhale?style=flat-square&label=last%20commit&color=8b5cf6)](https://github.com/cjosn/babywhale/commits/main)
 [![License](https://img.shields.io/github/license/cjosn/babywhale?style=flat-square&label=license&color=64748b)](LICENSE)
 
-[**下载 APK**](https://github.com/cjosn/babywhale/releases/latest) · [更新日志](https://github.com/cjosn/babywhale/releases) · [内置工具与能力](#内置工具与系统插件全览) · [文档](#文档) · [构建](#构建)
+[**下载 APK**](https://github.com/cjosn/babywhale/releases/latest) · [更新日志](docs/changelog.md) · [内置工具与能力](#内置工具与系统插件全览) · [文档](#文档) · [构建](#构建)
 
 <sub>Android · arm64 · Flutter · PRoot Ubuntu 24.04 · 内置 DSH 0.2.2-rc.5 · Blender 4.5.1 LTS</sub>
 
@@ -36,19 +36,21 @@
 
 ## 最近更新
 
-### v1.9.1 · 网页端掉线修复、创作前必读指南、Altair / Aurora 影视级管线
+### v1.9.2 · 多 Agent 一体化与 Agent 品牌界面
 
-- **完整保留原版大肥鱼底座**：开机页、关于大肥鱼、桌宠、网页端、Blender 工作台与右侧栏 100% 保留
-- **修复网页端「连接异常，刷新重试」掉线**：为 `dsh-sculta`（`0.3.9`）、`dsh-ego-browser`（`0.9.15`）与 `dsh-blender-agent-bridge`（`0.5.7`）全部 SSE 补齐页面/标签可见性自动断连重连，彻底解决后台占满 Chromium 同源 6 连接池的问题
-- **创作前强制先读 `dsh-go-guide`**：AI 在开始 Blender / Sculta 建模、渲染或动画创作前先读取内置 `dsh-go-guide`（`19-blender` 管线说明），再按规范动手
-- **Altair / Aurora 影视级成片管线**：支持 Sculta 精密放样 + C++/Python 计算 HDR 体积云/极光与环境贴图 + Blender 4.5.1 Cycles/OIDN/AgX 透明底渲染 + OpenCV 合成调色 + NumPy 合成音效 + FFmpeg 封装 MP4 + `read_image` 看试片迭代
-- **网页模式对话框内嵌媒体卡片**：PNG/JPG 成图、MP4 视频与 `.glb` 3D 模型均可在对话框内直接展示，`.glb` 链接自动渲染为可拖动旋转、缩放、全屏的 3D 预览卡片
+- **多 Agent 引擎选择**：主机弹层支持 DSH、Claude Agent、Codex、Antigravity 与 Pi；ACP 还可接入 OpenCode、Gemini CLI、Qwen Code 和自定义命令行 Agent，不再局限于 DSH 自带对话
+- **统一外部 Agent 体验**：后端检测、独立对话页、历史会话、后台运行、断线重附、能力展示与结构化交接包；也可通过 SSH 部署电脑端独立 Agent Host
+- **品牌空状态**：新对话顶部显示当前 Agent 的 Logo、名称和简介，Antigravity、Claude Agent、Codex、Pi 等后端一眼可辨，不再统一显示 DSH 问候语
+- **原有底座完整保留**：普通 DSH 对话、开机页、关于大肥鱼、桌宠、网页端、Blender 工作台与右侧栏保持原有体验，并包含 v1.9.1 的 SSE 修复与 Altair / Aurora 影视级管线
+- **真机验证**：arm64 Release 构建与签名核验通过；真机完成保留对话和文件的原地升级、Agent 检测与切换、Antigravity 品牌页面、DSH 原对话恢复及登录提示验证
+- **账号说明**：外部 Agent 使用各自账号或 API Key；本次未使用真实账号测试模型回复，不表示所有后端均已登录可用
 
 <details>
 <summary><b>更早的版本</b></summary>
 
 | 版本 | 日期 | 主题 |
 | --- | --- | --- |
+| v1.9.1 | 12-17 | 网页端掉线修复、创作前必读指南、Altair / Aurora 影视级管线 |
 | v1.8.2 | 12-16 | Blender 4.5.1 LTS 一键安装修复、对话框内嵌 3D 卡片、Sculta + Blender 协同、MP4 动画输出 |
 | v1.8.1 | 12-16 | Blender 4.5 LTS 统一启动器、四视角质检、白模剪影与内置产品配方 |
 | v1.6.35 | 12-15 | 引擎升级到 DSH 0.2.2-rc.5、多页面 Blender、材质工坊、全屏画幅 |
@@ -71,7 +73,7 @@
 </td></tr>
 <tr><td><b>💬 对话与协作</b></td><td>
 
-多会话与工作区管理、文件读写、内置终端（xterm）、子智能体（Subagent）与智能体团队（Agent Teams）、持久化目标（Goals）、计划与周期自动化任务（Schedules）、语音输入（离线 Sherpa-ONNX ASR）、语音朗读与字幕
+多会话与工作区管理、文件读写、内置终端（xterm）、子智能体（Subagent）与智能体团队（Agent Teams）、持久化目标（Goals）、计划与周期自动化任务（Schedules）、语音输入（离线 Sherpa-ONNX ASR）、语音朗读与字幕；外部 Agent 后端支持 DSH、Claude Agent、Codex、Antigravity、Pi 及自定义 ACP
 
 </td></tr>
 <tr><td><b>🧊 3D 建模与渲染</b></td><td>
