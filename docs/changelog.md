@@ -2,6 +2,28 @@
 
 每个版本先中文、后英文。发版时把对应版本的正文（不含版本标题）作为 Release 正文，见 `docs/release.md`。
 
+## 1.9.5 · 2026-12-18
+
+### 中文
+
+- **恢复全部内置系统插件**：修复 Blender ZIP 重打包时遗漏顶层目录导致系统插件 bundle 无法完成安装、侧边栏插件消失的问题。Sculta 3D、Blender Agent、Agent 浏览器、更多工具等入口已在真机确认恢复，对话与文件保持原样。
+- **修复 Blender 工作台 / 影视管线提示词**：修正系统提示词中 `/usr/local/bin/blender -b` 反引号未转义导致的 `ReferenceError: usr is not defined`。Blender 桥接升级到 `0.5.8`，系统插件升级到 `patch 61`，宿主修复工具升级到 `1.1.7`；`node --check` 和插件资产校验通过。
+- **放宽外部 Agent 同时运行上限**：手机端默认从 2 提升到 8、桌面端从 4 提升到 12，可选范围 1–16；旧版保存的默认上限一次性迁移，用户手动选过的上限保持不变。
+- **自定义 Agent 的 API Key / 模型获取修复**：在 Codex、Claude Agent 的 API 配置中新增“获取模型/测试连接”，由主机发起请求，支持官方与自定义 Base URL 和协议，修复自定义 API 无法获取模型的问题。
+- **编辑 API Key 不再强制重填**：修改模型、地址等设置时，Key 留空即可沿用已保存的 Key，填入则替换；密钥仍只保存在主机上，界面只显示末四位。
+- **修复外部 Agent 对话的终端入口**：Codex 等外部 Agent 对话不再把 Agent 会话 ID 误当 DSH 会话 ID；改为复用当前 DSH 对话终端，没有则新建。已在 Codex 对话中通过 `/terminal` 实际打开 bash 终端。
+- **保留既有体验与能力**：普通 DSH 对话、大肥鱼品牌与桌宠、网页端、Blender 工作台及全部多 Agent 后端能力均保留。v1.9.3 / v1.9.4 为内部测试构建，本次直接以 v1.9.5 发布。
+
+### English
+
+- **Restored every bundled system plugin**: fixed the Blender ZIP's missing top-level directory, which prevented the system-plugin bundle from completing installation and emptied the sidebar. Sculta 3D, Blender Agent, Agent Browser and More Tools have been confirmed back on a real phone, with chats and files intact.
+- **Fixed the Blender workbench / cinematic pipeline prompt**: escaped the backticks around `/usr/local/bin/blender -b`, fixing `ReferenceError: usr is not defined`. Blender bridge `0.5.8`, system plugins `patch 61`, host repair tools `1.1.7`; `node --check` and package-asset verification pass.
+- **Raised external Agent concurrency limits**: phone default goes from 2 to 8 and desktop from 4 to 12, selectable from 1–16. Old saved defaults migrate once; explicitly chosen limits are preserved.
+- **Fixed custom Agent API Key / model discovery**: Fetch models / Test connection is now available in Codex and Claude Agent API configuration. Requests are made by the Host, with official/custom Base URLs and protocols supported.
+- **Editing an API Key no longer forces retyping**: leave the key empty to keep the saved one, or type a new one to replace it. Keys remain on the Host and only their last four characters are shown.
+- **Fixed the terminal entry in external Agent chats**: Agent session IDs are no longer passed as DSH session IDs. The current DSH chat terminal is reused, or a new one is created. A bash terminal was opened successfully from a Codex chat using `/terminal`.
+- **Existing experience and capabilities preserved**: ordinary DSH chats, Dafeiyu branding and pets, Web mode, Blender workbench and every multi-Agent backend remain. v1.9.3 / v1.9.4 were internal test builds; this release goes directly to v1.9.5.
+
 ## 1.9.2 · 2026-12-17
 
 ### 中文
