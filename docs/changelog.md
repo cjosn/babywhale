@@ -2,6 +2,27 @@
 
 每个版本先中文、后英文。发版时把对应版本的正文（不含版本标题）作为 Release 正文，见 `docs/release.md`。
 
+## 1.9.2 · 2026-12-17
+
+### 中文
+
+- **多 Agent 一体化**：主机弹层新增 Agent 引擎选择，支持 DSH、Claude Agent、Codex、Antigravity 与 Pi；通过 ACP 还可接入 OpenCode、Gemini CLI、Qwen Code 和自定义命令行 Agent。外部 Agent 使用各自的账号或 API Key，不再局限于 DSH 自带对话。
+- **统一的外部 Agent 体验**：提供后端检测、独立对话页、历史会话、后台运行、断线重附、会话能力展示与结构化交接包。可在电脑上部署独立 Agent Host，通过 SSH 使用主机上的 Agent。
+- **品牌空状态与状态识别**：新对话顶部按当前 Agent 显示对应 Logo、名称和简介；Antigravity、Claude Agent、Codex、Pi 等后端都有各自标识，不再统一显示 DSH 的问候语。
+- **保留大肥鱼原有底座**：普通 DSH 对话、开机页、关于大肥鱼、桌宠、网页端、Blender 工作台与右侧栏保持原有体验；同时包含 v1.9.1 的网页端 SSE 修复、Blender 4.5.1 与 Altair / Aurora 影视级管线。
+- **真机验证**：已完成 arm64 Release 构建与签名核验；真机完成运行时原地升级（保留对话和文件）、Agent 后端检测、Antigravity 切换与品牌页面、DSH 原对话恢复。Antigravity 登录提示已正确返回。桥接交接包与 Remote 回归测试 22/22 通过。
+- **使用提示**：Claude Agent、Codex、Antigravity 等外部后端需要各自登录或配置 API Key；本次未使用真实账号进行模型回复测试，也不代表所有后端都已登录可用。
+
+### English
+
+- **Unified multi-Agent support**: the host sheet now includes an Agent engine picker for DSH, Claude Agent, Codex, Antigravity and Pi. ACP also supports OpenCode, Gemini CLI, Qwen Code and custom command-line agents. External agents use their own accounts or API keys instead of being limited to DSH.
+- **Consistent external-Agent experience**: backend detection, dedicated chat pages, saved sessions, background execution, reconnect-and-reattach, capability views and structured handoff packages. An optional standalone Agent Host can be deployed on a computer over SSH.
+- **Agent-branded empty states**: new chats show the selected agent's logo, name and description at the top. Antigravity, Claude Agent, Codex and Pi are clearly identifiable instead of sharing the DSH greeting.
+- **Original Babywhale experience preserved**: ordinary DSH chats, splash screen, About page, pets, Web mode, Blender workbench and sidebar remain intact. Includes v1.9.1's Web SSE fixes, Blender 4.5.1 and the Altair / Aurora cinematic pipeline.
+- **Verified on a real phone**: arm64 Release build and signature checks passed. Verified in-place runtime upgrade with chats/files preserved, backend detection, Antigravity selection and branded UI, and returning to the original DSH conversation. Antigravity's sign-in-required response was returned correctly. Handoff and Remote bridge regression tests passed 22/22.
+- **Account requirement**: external backends require their own sign-in or API key. Real model-reply tests with signed-in accounts were not performed in this release validation; this does not imply every backend is already authenticated.
+
+
 ## 1.0.16 · 2026-11-13
 
 ### 中文
