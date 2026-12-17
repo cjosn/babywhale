@@ -36,14 +36,15 @@
 
 ## 最近更新
 
-### v1.9.2 · 多 Agent 一体化与 Agent 品牌界面
+### v1.9.5 · 多 Agent 一体化、系统插件恢复与稳定性修复
 
 - **多 Agent 引擎选择**：主机弹层支持 DSH、Claude Agent、Codex、Antigravity 与 Pi；ACP 还可接入 OpenCode、Gemini CLI、Qwen Code 和自定义命令行 Agent，不再局限于 DSH 自带对话
 - **统一外部 Agent 体验**：后端检测、独立对话页、历史会话、后台运行、断线重附、能力展示与结构化交接包；也可通过 SSH 部署电脑端独立 Agent Host
 - **品牌空状态**：新对话顶部显示当前 Agent 的 Logo、名称和简介，Antigravity、Claude Agent、Codex、Pi 等后端一眼可辨，不再统一显示 DSH 问候语
 - **原有底座完整保留**：普通 DSH 对话、开机页、关于大肥鱼、桌宠、网页端、Blender 工作台与右侧栏保持原有体验，并包含 v1.9.1 的 SSE 修复与 Altair / Aurora 影视级管线
 - **真机验证**：arm64 Release 构建与签名核验通过；真机完成保留对话和文件的原地升级、Agent 检测与切换、Antigravity 品牌页面、DSH 原对话恢复及登录提示验证
-- **账号说明**：外部 Agent 使用各自账号或 API Key；本次未使用真实账号测试模型回复，不表示所有后端均已登录可用
+- **1.9.5 修复与验证**：恢复 Sculta 3D、Blender Agent、Agent 浏览器等系统插件；修复 Blender 反引号异常、自定义 API 模型获取、编辑 Key 强制重填和外部 Agent 终端连接问题
+- **账号说明**：外部 Agent 使用各自账号或 API Key；请先在对应 Agent 的设置页登录或配置 Key
 
 <details>
 <summary><b>更早的版本</b></summary>
