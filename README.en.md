@@ -11,7 +11,7 @@ Dafeiyu is a DeepSeek Harness client for Android. It puts an on-device engine, m
 
 The APK SHA-256 is included in the same release's `SHA256SUMS` and `update.json`.
 
-## Latest: v1.9.2 — unified multi-Agent support
+## Latest: v1.9.5 — multi-Agent support and system-plugin restoration
 
 - Choose **DSH, Claude Agent, Codex, Antigravity or Pi** in the host sheet.
 - ACP additionally supports **OpenCode, Gemini CLI, Qwen Code and custom command-line agents**.
@@ -21,6 +21,14 @@ The APK SHA-256 is included in the same release's `SHA256SUMS` and `update.json`
 - The original DSH chat, splash screen, About page, pets, Web mode, Blender workbench and sidebar remain intact.
 
 External backends require their own accounts or API keys. Backend detection and selection do not imply that an agent is already authenticated.
+
+### v1.9.5 fixes and verification
+
+- Restored Sculta 3D, Blender Agent, Agent Browser and the other bundled system plugins.
+- Fixed the Blender prompt's backtick exception, custom-API model discovery, forced API-key retyping on edit and external-Agent terminal connections.
+- Raised phone Agent concurrency to 8 by default, selectable up to 16; existing explicit choices are preserved.
+- Verified the restored sidebar on a real phone; opened a working bash terminal from a Codex chat.
+
 
 ## Core features
 
